@@ -443,6 +443,9 @@ prepared with.
   were 554, 510 and 610): their texts are shorter, the parameters of the first are on one line, and the notes under the
   figures are shorter. The step 4 of the first no longer says that the first star is at the particle, which the second figure
   and the README still say.
+- Python 3.15 is supported: `python_requires` is `>=3.9,<3.16`, the classifiers name it, and the tests of the CI run on it too.
+  The package takes pandas 3 as well (`pandas>=2,<4`, it was `<3`): which one is installed is up to vaex 4.20, which requires
+  3.1 or later on 3.15 and below 3 on the other Pythons.
 
 ### Removed
 
