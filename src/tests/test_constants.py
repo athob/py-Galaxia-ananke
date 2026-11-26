@@ -137,7 +137,8 @@ def test_the_message_of_a_missing_backend_says_what_uv_and_pip_do_with_it_and_wh
     assert ("uv builds in a temporary environment (give ANANKE_SYSTEM_PREFIX the path of the environment to install into)"
             in lines[1])
     assert "uv and pip reuse a wheel that they built before, without building it again" in lines[1]
-    assert "`uv cache clean galaxia-ananke` or `pip install --no-cache-dir` make them build it" in lines[1]
+    assert ("to have it built, install again over the installation that has no backend: `uv cache clean galaxia-ananke` and "
+            "`uv pip install --reinstall`, or `pip install --no-cache-dir --force-reinstall`") in lines[1]
     assert lines[2] == f"Please consult {URL}/#troubleshooting-installation for troubleshooting."
 
 

@@ -88,7 +88,8 @@ def backend_missing_message(url: str) -> str:
             "The backend is built when the installer builds the wheel, which is not always for the environment that it "
             f"installs into: uv builds in a temporary environment (give {PREFIX_ENV_VAR} the path of the environment to "
             "install into), and uv and pip reuse a wheel that they built before, without building it again "
-            f"(`uv cache clean {distribution}` or `pip install --no-cache-dir` make them build it).\n"
+            f"(to have it built, install again over the installation that has no backend: `uv cache clean {distribution}` and "
+            "`uv pip install --reinstall`, or `pip install --no-cache-dir --force-reinstall`).\n"
             f"Please consult {url}/#troubleshooting-installation for troubleshooting.")
 
 

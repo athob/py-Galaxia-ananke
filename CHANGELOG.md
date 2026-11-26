@@ -355,8 +355,9 @@ prepared with.
   that has threads, which Python discourages.
 - The `AssertionError` of the import, when the executable of the backend is missing, says what can leave it missing:
   `uv` builds in a temporary environment (give `ANANKE_SYSTEM_PREFIX` the path of the environment to install into), and
-  `uv` and `pip` reuse a wheel that they built before without building it again (`uv cache clean galaxia-ananke`, or
-  `pip install --no-cache-dir`, makes them build it).
+  `uv` and `pip` reuse a wheel that they built before without building it again (to have it built, install again over the
+  installation that has no backend: `uv cache clean galaxia-ananke` and `uv pip install --reinstall`, or
+  `pip install --no-cache-dir --force-reinstall`).
 - The example notebook of the documentation is named after the package, in lower case, as the package is:
   `jupyter/testing_galaxia_ananke.ipynb` (it was `testing_Galaxia.ipynb`). The link in the title cell of
   `testing_isochrones.ipynb` pointed to the other notebook: it points to itself.

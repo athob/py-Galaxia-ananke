@@ -709,13 +709,15 @@ def test_the_readme_says_how_to_install_with_uv_with_the_variable_and_the_name_t
     assert "\n#### With uv\n" in readme
     assert command in readme
     assert f"\nuv cache clean {name.replace('_', '-')}\n" in readme            # the name of the distribution, as uv knows it
+    # a package that is installed without a backend is not built again unless uv is told to reinstall it
+    assert f"{variable}=/path/to/environment uv pip install --reinstall --python /path/to/environment/bin/python {name}\n" in readme
 
 
 def test_the_troubleshooting_of_the_readme_sends_to_uv_and_says_what_pip_does():
     readme = read("README.md")
     section = readme.split("\n#### Installed with uv, or from a wheel built before\n")[1].split("\n## ")[0]
     assert "[With uv](#with-uv)" in section
-    assert "`pip install --no-cache-dir` builds the wheel again" in section
+    assert "`pip install --no-cache-dir --force-reinstall` builds the wheel again" in section
 
 
 def test_the_openssf_badge_names_one_project_everywhere():

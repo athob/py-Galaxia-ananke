@@ -56,6 +56,12 @@ ANANKE_SYSTEM_PREFIX=/path/to/environment uv pip install --python /path/to/envir
 uv cache clean galaxia-ananke
 ```
 
+If the package is already installed in an environment that has no backend (the import fails with the `AssertionError`), clear the cache as above and install again over it: `uv` does nothing for a package that is installed unless it is told to reinstall it.
+
+```bash
+ANANKE_SYSTEM_PREFIX=/path/to/environment uv pip install --reinstall --python /path/to/environment/bin/python galaxia_ananke
+```
+
 These steps were checked with `uv pip install` (uv 0.13.9, Python 3.14.10); the other commands of `uv` that install packages were not.
 
 ### Requirements
@@ -82,7 +88,7 @@ When you run in a python terminal the following `import sys; sys.prefix`, the re
 
 #### Installed with uv, or from a wheel built before
 
-The backend is built when the installer builds the wheel, in the environment where the installer builds it. `uv` builds in a temporary environment, and `uv` and `pip` install a wheel that they built before, from their cache, without building it again: in both cases the environment that the package is installed in has no backend. For `uv`, see [With uv](#with-uv). For `pip`, `pip install --no-cache-dir` builds the wheel again.
+The backend is built when the installer builds the wheel, in the environment where the installer builds it. `uv` builds in a temporary environment, and `uv` and `pip` install a wheel that they built before, from their cache, without building it again: in both cases the environment that the package is installed in has no backend. For `uv`, see [With uv](#with-uv). For `pip`, `pip install --no-cache-dir --force-reinstall` builds the wheel again, over the installation that has no backend: without `--force-reinstall`, pip finds the package installed and does nothing.
 
 ## Usage
 
