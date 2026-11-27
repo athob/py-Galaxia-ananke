@@ -232,6 +232,8 @@ prepared with.
 - A test checks that the README says what the code has for the version of vaex that is pinned, the bound of pandas that stops
   the supported Pythons, and where the installation puts the backend.
 - The OpenSSF Best Practices badge, shown in the README. The entry is in progress: the passing level is not reached yet.
+- A test checks that the coverage has a floor, that the footers of the modules are not counted against it, and that CI
+  enforces the floor in the report and not in pytest.
 
 ### Changed
 

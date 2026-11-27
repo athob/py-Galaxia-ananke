@@ -350,6 +350,15 @@ def documentable_nodes():
                         yield path, member
 
 
+def test_the_coverage_has_a_floor_and_does_not_count_the_footers_of_the_modules():
+    pyproject = read("pyproject.toml")
+    report = pyproject.split("[tool.coverage.report]", 1)[1]
+    assert int(re.search(r"^fail_under\s*=\s*(\d+)\s*$", report, flags=re.MULTILINE).group(1)) >= 90
+    assert "if __name__ == .__main__.:" in report              # a footer that no test runs is not a missed line
+    # the floor is enforced by the report, after the table is written to the summary, and not by pytest
+    assert "--cov-fail-under=0" in read(".github/workflows/ci.yml")
+
+
 def test_everything_of_the_package_that_can_be_documented_has_a_docstring():
     gaps = [f"{path.relative_to(ROOT)}:{node.lineno} {node.name}" for path, node in documentable_nodes()
             if not ast.get_docstring(node)]
