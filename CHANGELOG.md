@@ -234,6 +234,9 @@ prepared with.
 - The OpenSSF Best Practices badge, shown in the README. The entry is in progress: the passing level is not reached yet.
 - A test checks that the coverage has a floor, that the footers of the modules are not counted against it, and that CI
   enforces the floor in the report and not in pytest.
+- A test checks that no docstring goes back to a less indented line straight after an indented block or a list, which Sphinx
+  reports and the docs job only warns about; a number and a full stop at the start of a line of a paragraph is text, not a
+  list.
 
 ### Changed
 
