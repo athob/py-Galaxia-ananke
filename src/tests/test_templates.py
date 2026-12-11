@@ -85,7 +85,7 @@ SAMPLE_VALUES = {
     "color_lim_lo": -1000, "color_lim_hi": 1000,
     "geometry_opt": 0, "survey_area": 207.455, "fsample": 0.01, "pop_id": 10, "warp_flare_on": 0,
     "longitude": 76.273, "latitude": 13.4725, "star_type": 0, "photo_error": 0, "rand_seed": 17052,
-    "r_max": 500, "r_min": 0, "nres": 64, "nstart": 0,
+    "r_max": 500, "r_min": 0, "nstart": 0,
     "rSun0": -8.121973366106948, "rSun1": -1.4729444519452402e-11, "rSun2": 0.020800000030482345,
     "vSun0": 12.9, "vSun1": 245.6, "vSun2": 7.78,
 }
@@ -114,7 +114,6 @@ photoError\t0\t#not used
 seed\t17052\t#change if you want a different random sample
 r_max\t500\t#max distance from galactic center to include
 r_min\t0\t#min distance from galactic center to include
-nres\t64\t#nres
 nstart\t0\t#integer at which to start numbering synthetic stars
 rSun[0]\t-8.121973366106948\t#location of survey viewpoint relative to galactic center
 rSun[1]\t-1.4729444519452402e-11

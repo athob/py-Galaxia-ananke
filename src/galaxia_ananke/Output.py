@@ -285,7 +285,8 @@ class Output:
             the partition that the file holds, ``All_partition_ids`` says where
             the numbers of all of them are, and the parameters and the metadata
             of the survey are under the prefixes ``SurveyParam_``, ``Input_``
-            (the name and the hash of the input) and ``Survey_`` (its name, its
+            (the name and the hash of the input, and the number of neighbours
+            of its kernels when it says it) and ``Survey_`` (its name, its
             hash and its sampling factor). ``Galaxia_ebf_output_logs`` is JSON
             text that holds the logs that the backend wrote in its ``.ebf``
             files, one for each file, in a compact form: the items that are the

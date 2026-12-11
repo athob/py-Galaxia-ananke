@@ -89,7 +89,6 @@ DEFAULTS_FOR_PARFILE = {
     FTTAGS.rand_seed: 17052,  # TODO randomize default?
     FTTAGS.r_max: 500,
     FTTAGS.r_min: 0,
-    FTTAGS.nres: 64,
     FTTAGS.nstart: 0,
     FTTAGS.rSun0: rSun[0],
     FTTAGS.rSun1: rSun[1],

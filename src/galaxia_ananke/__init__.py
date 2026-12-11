@@ -69,7 +69,7 @@ def make_survey_from_particles(*args: Any,
 
             output = make_survey_from_particles(particles, kernels,
              photo_sys=DEFAULT_PSYS, cmd_magnames=DEFAULT_CMD, simname='sim',
-             surveyname='survey', sampling_factor=1, ngb=64, **kwargs)
+             surveyname='survey', sampling_factor=1, ngb=None, **kwargs)
 
             output = make_survey_from_particles(pname=None, kname=None,
              photo_sys=DEFAULT_PSYS, cmd_magnames=DEFAULT_CMD,
@@ -78,11 +78,11 @@ def make_survey_from_particles(*args: Any,
         The two calls are exclusive: any other combination of arguments
         raises a ``TypeError``. In the second one the files are used as they
         are, so that the name of the input is the one of the particles file,
-        the number of neighbours is read in the name of the kernels file
-        (``<name>_d<dim>n<ngb>_den.ebf``, with ``<dim>`` the dimension of the
-        kernels), and ``simname``, ``ngb`` and ``k_factor`` cannot be given: a
-        ``TypeError`` refuses them. The two files have to be in the same
-        directory.
+        the number of neighbours is the one that the name of the kernels file
+        says when it does (``<name>_d<dim>n<ngb>_den.ebf``, as earlier versions
+        named it, with ``<dim>`` the dimension of the kernels), and
+        ``simname``, ``ngb`` and ``k_factor`` cannot be given: a ``TypeError``
+        refuses them. The two files have to be in the same directory.
         
         Parameters
         ----------
@@ -153,9 +153,11 @@ def make_survey_from_particles(*args: Any,
             times fsample.
         
         ngb : int
-            Number of neighbouring particles Galaxia should consider. Default to
-            64. It is the number of the input: with ``pname`` and ``kname`` it
-            is read in the name of the kernels file, and giving this one is
+            Number of neighbours of the density estimate that the kernels were
+            made with, any positive integer: Galaxia does not use it, and the
+            metadata of the output records it (see Input). Default to None,
+            which says nothing. With ``pname`` and ``kname`` it is read in the
+            name of the kernels file when that says it, and giving this one is
             refused.
     
         k_factor : float
@@ -175,8 +177,7 @@ def make_survey_from_particles(*args: Any,
             Additional keyword arguments to customize the survey. Refer to
             constant PARFILE_TEMPLATE for all the possible keyword arguments:
             a name that is not one of them raises a ``TypeError`` that lists
-            them. The number of neighbours is not one of them, it is the one
-            of the input (``ngb`` here).
+            them.
         
         Returns
         ----------
@@ -187,7 +188,7 @@ def make_survey_from_particles(*args: Any,
     if pname is not None and kname is not None:
         if given:
             raise TypeError(f"{', '.join(given)} cannot be given with pname and kname: with files, the name of the input is the one of the particles file, "
-                            "the number of neighbours is read in the name of the kernels file and the kernels are used as they are")
+                            "the number of neighbours is the one that the name of the kernels file says, if it does, and the kernels are used as they are")
         input = Input(pname=pname, kname=kname, caching=caching)
     elif len(args) == 2:
         input = Input(*args, **{'name' if keyword == 'simname' else keyword: value for keyword, value in given.items()}, caching=caching)

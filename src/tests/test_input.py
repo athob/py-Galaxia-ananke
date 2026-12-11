@@ -255,12 +255,34 @@ def test_the_defaults_of_an_input():
     assert inp._input_dir == pathlib.Path(GALAXIA_TMP)
 
 
-def test_the_default_number_of_neighbours_is_64():
-    assert make().ngb == 64
+def test_an_input_that_is_not_given_a_number_of_neighbours_does_not_say_one():
+    assert make().ngb is None
 
 
-def test_the_documentation_of_input_gives_the_default_number_of_neighbours_and_not_the_name_of_its_tag():
-    assert "ngb=64" in Input.__init__.__doc__ and "Default to 64." in Input.__init__.__doc__ and "ngb=nres" not in Input.__init__.__doc__
+@pytest.mark.parametrize("ngb", [1, 8, 16, 32, 64, 100, 128, 1000, np.int64(16), np.uint8(16)])
+def test_any_positive_integer_is_a_number_of_neighbours(ngb):
+    inp = make(ngb=ngb)
+    assert inp.ngb == ngb and type(inp.ngb) is int
+
+
+@pytest.mark.parametrize("ngb", [0, -1, -64, np.int64(0)])
+def test_a_number_of_neighbours_below_one_is_refused(ngb):
+    with pytest.raises(ValueError, match=r"ngb has to be 1 or more, and not -?\d+"):
+        make(ngb=ngb)
+
+
+@pytest.mark.parametrize("ngb", [64.0, 2.5, "64", True, False, np.float64(64), np.bool_(True), [64]],
+                         ids=["a float with an integer value", "a float", "a string", "True", "False", "a numpy float", "a numpy bool", "a list"])
+def test_a_number_of_neighbours_that_is_not_an_integer_is_refused(ngb):
+    with pytest.raises(TypeError, match="ngb has to be an integer"):
+        make(ngb=ngb)
+
+
+def test_the_documentation_of_input_says_what_the_number_of_neighbours_is_and_that_galaxia_does_not_use_it():
+    doc = " ".join(Input.__init__.__doc__.split())
+    assert "ngb=None" in doc and "Default to None" in doc and "ngb=nres" not in doc and "ngb=64" not in doc
+    assert "ONLY SUPPORT" not in doc and "8, 32, 64" not in doc
+    assert "any positive integer" in doc and "Galaxia does not use it" in doc and "Input_ngb" in doc
 
 
 def test_what_is_given_is_what_the_input_says():

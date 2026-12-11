@@ -28,7 +28,7 @@ import pytest
 from ..galaxia_ananke import Input, Survey, photometry
 from ..galaxia_ananke._constants import STARCATALOG_GROUP
 from .real_backend import LIMITS, dummy_input, forget_inputs_named
-from .real_backend import real_cut, real_generations, real_rules, real_systems          # noqa: F401 (the fixtures)
+from .real_backend import real_cut, real_generations, real_neighbours, real_rules, real_systems          # noqa: F401 (the fixtures)
 from .synthetic import dtype_of
 from .utils import needs_backend
 
@@ -158,6 +158,20 @@ def test_the_stars_that_the_rule_gives_no_partition_are_left_out_of_the_catalogu
     assert set(partitionid.tolist()) == {-1, 0} and 0 < (px > 0).sum() < len(px)       # the backend files still have all the stars
     assert list(output._hdf5s) == [0] and list(output.output_dir.glob('*.-1.h5')) == []
     assert len(output._vaex) == (px > 0).sum() and (output._vaex['px'].to_numpy() > 0).all()
+
+
+# -- the number of neighbours -------------------------------------------------------
+
+def test_a_survey_of_kernels_made_with_16_neighbours_runs_on_a_backend_that_has_no_number_of_neighbours(real_neighbours):
+    # the backend used to look for the file of 8 neighbours for any number that was not 32, 64 or 128
+    survey = real_neighbours.survey
+    assert survey.ngb == 16 and 'nres' not in survey.fileparam
+    assert survey.input.kname.name.endswith('_d6_den.ebf') and survey.input.kname.exists()
+    assert not list(survey.input.kname.parent.glob('*n16_den.ebf'))
+    assert len(real_neighbours.output._vaex) > 100
+    with h5py.File(real_neighbours.output._hdf5s[0], 'r') as file:
+        attrs = dict(file.attrs)
+    assert attrs['Input_ngb'] == 16 and 'SurveyParam_nres' not in attrs
 
 
 # -- caching ------------------------------------------------------------------------

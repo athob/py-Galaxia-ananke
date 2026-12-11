@@ -216,8 +216,8 @@ prepared with.
 - The documentation of `Output` says what the catalogue of a survey that has no star is: empty, with a warning, in the file of
   the partition -1, with the types of any other catalogue in its file but float64 through vaex.
 - The documentation of `make_survey_from_particles` and of `Survey.make_survey` says that the two calls are exclusive, that
-  with files the number of neighbours is read in the name of the kernels file (and `simname`, `ngb` and `k_factor` are not
-  used), and that a keyword that is not a survey parameter is refused.
+  with files the number of neighbours is the one that the name of the kernels file says, if it does (and `simname`, `ngb`
+  and `k_factor` are not used), and that a keyword that is not a survey parameter is refused.
 - The documentation of `Photometry.add_isochrone` says what the data of a custom isochrone has to be: a table for each of the
   34 metallicities of the library, with the columns `Age` (decimal logarithm), `M_ini`, `M_act`, `Lum`, `T_eff`, `Grav` and
   the magnitudes, the same ages for every metallicity, and the order of the rows that share an age and a mass kept.
@@ -371,12 +371,27 @@ prepared with.
 - The header of the documentation, and the title of its pages, say the name and the version of the project, without the word
   "documentation" that Sphinx adds to them, as in py-EnBiD-ananke: the header is shorter.
 - `make_survey_from_particles` refuses `simname`, `ngb` and `k_factor` when it is given `pname` and `kname`, instead of
-  ignoring them: with files, the name of the input is the one of the particles file, the number of neighbours is read in the
-  name of the kernels file and the kernels are used as they are. Their defaults are now `None`, which leaves the choice to the
-  input: `'sim'`, 64 and 1, as before.
+  ignoring them: with files, the name of the input is the one of the particles file, the number of neighbours is the one that
+  the name of the kernels file says, if it does, and the kernels are used as they are. Their defaults are now `None`, which
+  leaves the choice to the input: `'sim'`, none and 1.
+- The number of neighbours `ngb` of an `Input` is a fact of its kernels, which Galaxia only records, and not a choice of
+  Galaxia: the backend never used it but to name the file of the kernels, and it knew the files of 8, 32, 64 and 128 only
+  (it read the one of 8 for any other number, without saying so), which the documentation turned into "only 8, 32, 64 and
+  128 are supported". `ngb` is any positive integer, or `None`, its default, which says nothing: an `Input` refuses another
+  value with a `TypeError` (not an integer) or a `ValueError` (below 1), and writes the number in the metadata of the
+  output as `Input_ngb` when it has one, where `SurveyParam_nres` was. The kernels file is named after the file of the
+  particles and the dimension of the kernels, `<name>_d<dim>_den.ebf`, where it was `<name>_d<dim>n<ngb>_den.ebf`: the
+  files of an input that earlier versions wrote are written again, and kernels given with `pname` and `kname` can keep that
+  name, which the backend finds under the new one through the link that is made for it. A survey has no parameter `nres`,
+  so that the hash of a survey, and the names of its files, are not those of earlier versions.
 
 ### Removed
 
+- The parameter `nres` of the backend, which was the number of neighbours that the kernels were made with and named their
+  file, and its option `--nres`: the backend reads the file of the kernels that is named after the file of the particles
+  and the dimension of the kernels (`sim.ebf` gives `sim_d6_den.ebf`), and says which file it did not find, where it
+  stopped with an error that does not name it. A parameter file that has `nres` is refused, and one that has not is the
+  one that Galaxia writes. The submodule has to be at the commit of the backend that has it removed.
 - The photometric systems `WFIRST`, `WFIRST+HST__WFC3` and `GAIA__0+TYCHO+2MASS` are no longer
   offered, and neither are their directories in the library nor their branches in the backend.
   `Roman` is the system of the mission that `WFIRST` named, with the filters of 2024, and
@@ -440,14 +455,6 @@ prepared with.
   the class on to the table that an `Output` holds: it is the number of stars. An output is false
   when it has no star, as an empty table is (its length and its truth need its catalogue to be
   loaded).
-- The default number of neighbours of an `Input` was the name of the tag that holds it (`nres`)
-  and not its value: a survey of an `Input` that was not given `ngb` was written with
-  `nres nres`, which the backend cannot read, and the documentation of `Input` showed `ngb=nres`
-  (`make_survey_from_particles` always gives `ngb`, which hid it). It is the default of the
-  parameter file, 64.
-- Giving `nres` to a survey failed with "got multiple values for keyword argument": the number of
-  neighbours of a survey is that of its input (`ngb`), so it is refused with a `TypeError` that
-  says so.
 - The protection of the `padova` category of the registry compared the name by identity: it only
   held for the very same string, so a name made another way, or a path to a system in the
   category (`padova/Mine`), went through. It compares by value.

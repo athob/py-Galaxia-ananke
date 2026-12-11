@@ -179,11 +179,16 @@ def test_files_are_given_to_the_input_as_they_are(given_to_input):
     assert given_to_input == [((), {'pname': 'sim_abcdef0.ebf', 'kname': 'sim_abcdef0_d6n64_den.ebf', 'caching': True})]
 
 
+def test_files_named_without_the_number_of_neighbours_are_given_to_the_input_as_they_are(given_to_input):
+    make_survey_from_particles(pname='sim_abcdef0.ebf', kname='sim_abcdef0_d6_den.ebf')
+    assert given_to_input == [((), {'pname': 'sim_abcdef0.ebf', 'kname': 'sim_abcdef0_d6_den.ebf', 'caching': False})]
+
+
 @pytest.mark.parametrize("keywords, named", [({'simname': 'mine'}, 'simname'), ({'ngb': 64}, 'ngb'), ({'k_factor': 1}, 'k_factor'),
                                              ({'simname': 'mine', 'ngb': 32, 'k_factor': 2}, 'simname, ngb, k_factor')],
                          ids=["simname", "ngb, even that of the default", "k_factor, even that of the default", "all three"])
 def test_what_the_files_decide_is_refused_with_them_and_nothing_is_made(given_to_input, keywords, named):
-    with pytest.raises(TypeError, match=f"^{named} cannot be given with pname and kname: .*number of neighbours is read in the name of the kernels file"):
+    with pytest.raises(TypeError, match=f"^{named} cannot be given with pname and kname: .*number of neighbours is the one that the name of the kernels file says, if it does"):
         make_survey_from_particles(pname='sim_abcdef0.ebf', kname='sim_abcdef0_d6n64_den.ebf', **keywords)
     assert given_to_input == []
 

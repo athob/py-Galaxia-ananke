@@ -83,7 +83,7 @@ class Input:
                 input = Input(particles, kernels,
                               input_dir='{GALAXIA_TMP}',
                               name='{DEFAULT_SIMNAME}', caching=False,
-                              ngb={TTAGS_nres},
+                              ngb=None,
                               k_factor=1.)
 
                 input = Input(pname, kname, caching=False)
@@ -131,8 +131,12 @@ class Input:
                 do not share their files. Default to True.
 
             ngb : int
-                Number of neighbouring particles Galaxia should consider.
-                Default to {TTAGS_nres}. ONLY SUPPORT 8, 32, 64 & 128.
+                Number of neighbours of the density estimate that the kernels
+                were made with, any positive integer. Galaxia does not use it:
+                it is a fact of the kernels that the metadata of the output
+                records, as ``Input_ngb``. A ``TypeError`` refuses what is not
+                an integer and a ``ValueError`` one below 1. Default to None,
+                which says nothing: no metadata then.
 
             k_factor : float
                 Scaling factor applied to the kernels lengths to adjust all
@@ -165,8 +169,9 @@ class Input:
             if _pname.parent != _kname.parent: raise ValueError(f"Given pname file {_pname} and kname file {_kname} need to share the same parent directory")
             kwargs['input_dir'] = _pname.parent
             kwargs['name'] = re.findall("(.*).ebf", _pname.name)[0]
-            _hdim, kwargs['ngb'] = map(int, re.findall(f"{kwargs['name']}_d(\\d*)n(\\d*)_den.ebf",
-                                                       _kname.name)[0])  # TODO what if _hdim is 3 ?
+            _hdim, _ngb = re.findall(f"{kwargs['name']}_d(\\d*)(?:n(\\d*))?_den.ebf",
+                                     _kname.name)[0]  # TODO what if _hdim is 3 ?  (_ngb is empty in the names without it)
+            kwargs['ngb'] = int(_ngb) if _ngb else None
             kwargs['particles'] = ebf.read(_pname)
             _k: Dict[str, NDArray] =  ebf.read(_kname)
             kwargs['kernels'] = _k[self._kernels]
@@ -183,7 +188,7 @@ class Input:
         self.__name: str = kwargs.get('name', DEFAULT_SIMNAME)
         self.__pname: Optional[pathlib.Path] = kwargs.get('pname', None)
         self.__kname: Optional[pathlib.Path] = kwargs.get('kname', None)
-        self.__ngb: int = kwargs.get('ngb', DEFAULTS_FOR_PARFILE[FTTAGS.nres])  # TODO Galaxia makes no use of it, need to remove in the future
+        self.__ngb: Optional[int] = self.__check_ngb(kwargs.get('ngb', None))
         self.__k_factor: Union[float, NDArray] = kwargs.get('k_factor', 1.)
 
     @classproperty
@@ -438,8 +443,9 @@ class Input:
         return self.name + (f"_{self.hash[:7]}" if self.append_hash else "")
 
     @property
-    def ngb(self) -> int:
-        """The number of neighbouring particles that the backend is asked to consider."""
+    @mark_metadata_prop
+    def ngb(self) -> Optional[int]:
+        """The number of neighbours of the density estimate that the kernels were made with, if it was said."""
         return self.__ngb
     
     @property
@@ -483,11 +489,16 @@ class Input:
     def kname(self) -> pathlib.Path:
         """
         The path of the file of the kernels: the one that was given, or one named after the file of the particles,
-        with the dimension of the kernels and the number of neighbours.
+        with the dimension of the kernels.
         """
         if self.__kname is None:
-            self.__kname = self.pname.with_name(f"{self.pname.stem}_d{self.hdim}n{self.ngb}_den.ebf")
+            self.__kname = self.pname.with_name(self._kname_for_backend)
         return self.__kname
+
+    @property
+    def _kname_for_backend(self) -> str:
+        """The name that the backend looks for the file of the kernels under: the file of the particles, with the dimension."""
+        return f"{self.pname.stem}_d{self.hdim}_den.ebf"
 
     def keys(self) -> KeysView[str]:
         """
@@ -599,8 +610,8 @@ class Input:
 
     @property
     def metadata(self) -> Dict[str, Any]:
-        """The metadata of the input: the values of its properties that are marked for it."""
-        return self._metadata
+        """The metadata of the input: the values of its properties that are marked for it, but those that are None."""
+        return {key: value for key, value in self._metadata.items() if value is not None}
 
     def __write_particles(self, pname: pathlib.Path) -> None:
         """
@@ -640,6 +651,9 @@ class Input:
         """
         Make the backend find the files: link them in a folder of its own input, and write the file that names the input.
 
+        The backend looks for the kernels under the name that ``_kname_for_backend`` gives, so that the link has it, whatever
+        the name of the file of the kernels that was given.
+
         Parameters
         ----------
         kname : pathlib.Path
@@ -654,7 +668,7 @@ class Input:
         """
         temp_dir = GALAXIA_NBODY1 / self.name_hash
         temp_dir.mkdir(parents=True, exist_ok=True)
-        make_symlink(kname, temp_dir)
+        make_symlink(kname, temp_dir, name=self._kname_for_backend)
         make_symlink(pname, temp_dir)
         temp_filename = GALAXIA_FILENAMES / f"{self.name_hash}.txt"
         temp_filename.write_text(FILENAME_TEMPLATE.substitute(name=self.name_hash, pname=pname.name))
@@ -703,6 +717,36 @@ class Input:
             particles[cls._partitionid] = np.zeros(particles[cls._massinit].shape[0], dtype='int')
         # if cls._dform not in particles:
         #     particles[cls._dform] = 0*particles[cls._massinit]
+
+    @staticmethod
+    def __check_ngb(ngb: Any) -> Optional[int]:
+        """
+        Check the number of neighbours of the density estimate that the kernels were made with.
+
+        Parameters
+        ----------
+        ngb : int or None
+            The number of neighbours: any integer from 1, or None when it is not said.
+
+        Returns
+        -------
+        ngb : int or None
+            The same number, as an int, or None.
+
+        Raises
+        ------
+        TypeError
+            If it is not an integer (a boolean is not one, here).
+        ValueError
+            If it is below 1.
+        """
+        if ngb is None:
+            return None
+        if isinstance(ngb, bool) or not isinstance(ngb, (int, np.integer)):
+            raise TypeError(f"The number of neighbours ngb has to be an integer, and not {ngb!r} (a {type(ngb).__name__})")
+        if ngb < 1:
+            raise ValueError(f"The number of neighbours ngb has to be 1 or more, and not {ngb}")
+        return int(ngb)
 
     @classmethod
     def __conform_kernels(cls, kernels: NDArray, n_particles: int) -> NDArray:
@@ -796,7 +840,6 @@ class Input:
 format_docstring(Input.__init__,
                  GALAXIA_TMP=GALAXIA_TMP,
                  DEFAULT_SIMNAME=DEFAULT_SIMNAME,
-                 TTAGS_nres=DEFAULTS_FOR_PARFILE[FTTAGS.nres],
                  particles_dictionary_description=Input.particles_dictionary_description)
 
 format_docstring(Input.make_dummy_particles_input,

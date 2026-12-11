@@ -69,13 +69,13 @@ def px_above_zero(df):
     return np.where(df['px'].to_numpy() > 0, 0, -1)
 
 
-def real_run(tmp_path_factory, name, photo_sys=DEFAULT_PSYS, **kwargs):
+def real_run(tmp_path_factory, name, photo_sys=DEFAULT_PSYS, ngb=64, **kwargs):
     """Runs a survey like that of real_survey, with other things that the test is about, and cleans up when it is done."""
     directory = tmp_path_factory.mktemp(name)
     (directory / 'in').mkdir()
     (directory / 'out').mkdir()
     particles, kernels = dummy_input()
-    input = Input(particles, kernels, input_dir=directory / 'in', name=name, ngb=64)
+    input = Input(particles, kernels, input_dir=directory / 'in', name=name, ngb=ngb)
     survey = Survey(input, photo_sys=photo_sys, surveyname=name, verbose=False)
     try:
         output = survey.make_survey(verbose=False, output_dir=directory / 'out', **{**LIMITS, **kwargs})
@@ -100,6 +100,11 @@ def real_systems(tmp_path_factory):
 def real_rules(tmp_path_factory):
     yield from real_run(tmp_path_factory, 'itest_rules', n_gens=2, sampling_factor=2 * LIMITS['sampling_factor'],
                         max_pp_workers=2, partitioning_rule=sign_of_pz)
+
+
+@pytest.fixture(scope='session')
+def real_neighbours(tmp_path_factory):
+    yield from real_run(tmp_path_factory, 'itest_ngb', ngb=16)          # a number that the backend did not know before it had none
 
 
 @pytest.fixture(scope='session')

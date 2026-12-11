@@ -65,6 +65,24 @@ def test_a_symlink_that_is_already_there_is_replaced(tmp_path):
     assert (tmp_path / "dest" / "file").read_text() == "new"
 
 
+def test_the_symlink_can_be_given_another_name_than_the_one_of_the_file(tmp_path):
+    (tmp_path / "dest").mkdir()
+    (tmp_path / "file").write_text("content")
+    make_symlink(tmp_path / "file", tmp_path / "dest", name="other")
+    link = tmp_path / "dest" / "other"
+    assert link.is_symlink() and link.resolve() == (tmp_path / "file").resolve() and link.read_text() == "content"
+    assert not (tmp_path / "dest" / "file").exists()
+
+
+def test_a_symlink_that_is_already_there_under_the_name_that_is_given_is_replaced(tmp_path):
+    (tmp_path / "dest").mkdir()
+    (tmp_path / "old").write_text("old")
+    (tmp_path / "new").write_text("new")
+    make_symlink(tmp_path / "old", tmp_path / "dest", name="link")
+    make_symlink(tmp_path / "new", tmp_path / "dest", name="link")
+    assert (tmp_path / "dest" / "link").read_text() == "new"
+
+
 def test_a_broken_symlink_that_is_already_there_is_replaced(tmp_path):
     (tmp_path / "dest").mkdir()
     (tmp_path / "dest" / "file").symlink_to(tmp_path / "nothing")

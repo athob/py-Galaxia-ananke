@@ -174,22 +174,19 @@ class Survey:
             If there is no generation, or if the names of ``cmd_magnames`` are not magnitudes of the first photometric
             system.
         TypeError
-            If the number of neighbours is given, which is the one of the input, or a parameter is not one of the survey.
+            If a parameter is not one of the survey.
         """
         if len(n_gens) == 0:
             raise ValueError("n_gens must hold at least one generation (or be an integer above 0), but none is given")
-        if FTTAGS.nres in kwargs:
-            raise TypeError(f"The number of neighbours of a survey is that of its input ({self.ngb}), it is not a survey parameter: "
-                            f"give ngb to the input and not {FTTAGS.nres} to the survey")
         unknown = sorted(set(kwargs) - set(DEFAULTS_FOR_PARFILE))
         if unknown:
-            raise TypeError(f"Unknown survey parameter(s) {unknown}: the survey parameters are {sorted(set(DEFAULTS_FOR_PARFILE) - {FTTAGS.nres})}")
+            raise TypeError(f"Unknown survey parameter(s) {unknown}: the survey parameters are {sorted(DEFAULTS_FOR_PARFILE)}")
         photosys = self.photosystems[0]
         checked_cmd_magnames: str = photosys.check_cmd_magnames(cmd_magnames)
         parameters: Dict[str, Union[str,float,int]] = DEFAULTS_FOR_PARFILE.copy()
         own_parameters: Dict[str, Union[str,float,int]] = {
             FTTAGS.photo_categ: photosys.category, FTTAGS.photo_sys: photosys.name,
-            FTTAGS.mag_color_names: checked_cmd_magnames, FTTAGS.nres: self.ngb}
+            FTTAGS.mag_color_names: checked_cmd_magnames}
         parameters.update(**own_parameters, **kwargs)
         n_gen_tag_length = len(str(max(n_gens)))
         self.__fileparam = MappingProxyType(parameters)
@@ -538,9 +535,7 @@ class Survey:
 
             Any keyword that is not a survey parameter (those listed above,
             and the other ones of ``PARFILE_TEMPLATE``) raises a ``TypeError``
-            that lists the survey parameters. The number of neighbours is not
-            one of them: it is the one of the input, ``ngb``, and giving it
-            here as ``nres`` raises a ``TypeError`` that says so.
+            that lists the survey parameters.
         """  # TODO Move documentation around to the subroutines where they should go
         self.verbose = verbose
         self._vanilla_survey(**kwargs)
@@ -720,8 +715,8 @@ class Survey:
         return self.input._input_dir
     
     @property
-    def ngb(self) -> int:
-        """The number of neighbours of the particles: the one of the input."""
+    def ngb(self) -> Optional[int]:
+        """The number of neighbours of the density estimate that the kernels were made with: the one of the input, if it says it."""
         return self.input.ngb
 
     @property

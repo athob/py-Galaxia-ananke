@@ -102,7 +102,6 @@ def test_the_output_directory_is_the_temporary_one():
 @pytest.mark.parametrize("tag, value", [
     (FTTAGS.fsample, 1),            # a survey takes every star unless told otherwise
     (FTTAGS.rand_seed, 17052),
-    (FTTAGS.nres, 64),              # the number of neighbours that Input's own default should be (it is the name of the tag, see Input)
     (FTTAGS.nstart, 0),
     (FTTAGS.r_max, 500),
     (FTTAGS.r_min, 0),

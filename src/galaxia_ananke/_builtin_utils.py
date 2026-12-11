@@ -411,9 +411,9 @@ def format_docstring(function: Callable[..., Any], **values: Any) -> None:
         holder.__doc__ = holder.__doc__.format(**values)
 
 
-def make_symlink(file_path: Union[str, pathlib.Path], dest_dir: Union[str, pathlib.Path]) -> None:
+def make_symlink(file_path: Union[str, pathlib.Path], dest_dir: Union[str, pathlib.Path], name: Optional[str] = None) -> None:
     """
-    Make a symbolic link to a file, in a directory, with the name of the file.
+    Make a symbolic link to a file, in a directory, with the name of the file or the one that is given.
 
     Both paths are resolved first, and a link of that name that is already there is replaced.
 
@@ -423,6 +423,8 @@ def make_symlink(file_path: Union[str, pathlib.Path], dest_dir: Union[str, pathl
         The file that the link points to.
     dest_dir : str or path
         The directory where the link is made.
+    name : str, optional
+        The name of the link. Default to the name of the file.
 
     Raises
     ------
@@ -431,7 +433,7 @@ def make_symlink(file_path: Union[str, pathlib.Path], dest_dir: Union[str, pathl
     """
     file_path = pathlib.Path(file_path).resolve()
     dest_dir = pathlib.Path(dest_dir).resolve()
-    symlink_name = dest_dir / file_path.name
+    symlink_name = dest_dir / (file_path.name if name is None else name)
     try:
         symlink_name.unlink()
     except FileNotFoundError:

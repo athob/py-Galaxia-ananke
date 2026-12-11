@@ -38,7 +38,7 @@ from ..galaxia_ananke.utils import hash_iterable
 from .utils import minimal_kernels, minimal_particles, patch_nbody1
 
 SURVEY_MODULE = sys.modules[Survey.__module__]
-SURVEY_PARAMETERS = sorted(set(DEFAULTS_FOR_PARFILE) - {FTTAGS.nres})      # the number of neighbours is that of the input
+SURVEY_PARAMETERS = sorted(DEFAULTS_FOR_PARFILE)
 
 
 class FakeSystem:
@@ -197,9 +197,9 @@ def test_preparing_a_survey_gives_it_parameters_and_an_output(an_input, director
     assert isinstance(survey.output, Output) and survey.output.survey is survey
 
 
-def test_the_parameters_are_the_defaults_with_the_photometry_the_neighbours_and_what_is_given(an_input, directories):
+def test_the_parameters_are_the_defaults_with_the_photometry_and_what_is_given(an_input, directories):
     survey = prepare(Survey(an_input), directories, fsample=0.25, rand_seed=5)
-    given = {FTTAGS.photo_categ: 'padova', FTTAGS.photo_sys: 'GAIA__DR2', FTTAGS.mag_color_names: 'G,Gbp-Grp', FTTAGS.nres: 64,
+    given = {FTTAGS.photo_categ: 'padova', FTTAGS.photo_sys: 'GAIA__DR2', FTTAGS.mag_color_names: 'G,Gbp-Grp',
              FTTAGS.output_dir: directories[1], FTTAGS.fsample: 0.25, FTTAGS.rand_seed: 5}
     assert survey.fileparam == {**DEFAULTS_FOR_PARFILE, **given}
 
@@ -210,9 +210,13 @@ def test_preparing_a_survey_leaves_the_defaults_as_they_were(an_input, directori
     assert DEFAULTS_FOR_PARFILE == before
 
 
-def test_the_number_of_neighbours_is_that_of_the_input(directories):
-    survey = prepare(Survey(make_input(directories, ngb=32)), directories)
-    assert survey.fileparam[FTTAGS.nres] == 32
+@pytest.mark.parametrize("ngb", [None, 8, 16, 100])
+def test_the_number_of_neighbours_of_the_input_is_not_a_parameter_of_the_survey_and_not_in_its_hash(directories, ngb):
+    survey = prepare(Survey(make_input(directories, ngb=ngb)), directories)
+    other = prepare(Survey(make_input(directories, ngb=64)), directories)
+    assert survey.ngb == ngb and other.ngb == 64
+    assert 'nres' not in survey.fileparam and 'nres' not in survey.parameters
+    assert survey.hash == other.hash
 
 
 def test_what_the_survey_gives_cannot_be_used_to_change_it(an_input, directories):
@@ -246,7 +250,7 @@ def test_the_colors_are_those_of_the_first_photometric_system(an_input, director
 def test_a_parameter_that_does_not_exist_is_refused_and_the_parameters_are_listed(an_input, directories):
     with pytest.raises(TypeError, match=r"Unknown survey parameter\(s\) \['rand_seeed'\].*'rand_seed'") as refused:
         prepare(Survey(an_input), directories, rand_seeed=5)
-    assert all(f"'{key}'" in str(refused.value) for key in SURVEY_PARAMETERS) and f"'{FTTAGS.nres}'" not in str(refused.value)
+    assert all(f"'{key}'" in str(refused.value) for key in SURVEY_PARAMETERS) and "'nres'" not in str(refused.value)
 
 
 def test_all_the_parameters_that_do_not_exist_are_named_and_only_them(an_input, directories):
@@ -254,13 +258,13 @@ def test_all_the_parameters_that_do_not_exist_are_named_and_only_them(an_input, 
         prepare(Survey(an_input), directories, rand_seed=5, seed_rand=1, rand_seeed=5)    # one that exists, two that do not
 
 
-def test_the_number_of_neighbours_is_not_a_parameter_of_a_survey_but_that_of_its_input(an_input, directories):
-    with pytest.raises(TypeError, match=r"number of neighbours of a survey is that of its input \(64\).*give ngb to the input and not nres"):
+def test_the_number_of_neighbours_is_not_a_parameter_of_a_survey_and_nres_is_refused_as_any_other_name(an_input, directories):
+    with pytest.raises(TypeError, match=r"Unknown survey parameter\(s\) \['nres'\]"):
         prepare(Survey(an_input), directories, nres=32)
 
 
 @pytest.mark.parametrize("key", SURVEY_PARAMETERS)
-def test_every_parameter_that_has_a_default_but_the_neighbours_can_be_given(key, an_input, directories):
+def test_every_parameter_that_has_a_default_can_be_given(key, an_input, directories):
     # the default output directory is where the tests run from, and the output makes its files in the one that it is given
     given = directories[1] if key == FTTAGS.output_dir else DEFAULTS_FOR_PARFILE[key]
     assert prepare(Survey(an_input), directories, **{key: given}).fileparam[key] == given
@@ -349,11 +353,11 @@ def test_a_survey_that_is_made_again_with_other_parameters_has_another_name(an_i
     assert survey.output.output_name == f"{survey.surveyname_hash}.{an_input.name_hash}"
 
 
-def test_a_survey_of_an_input_that_was_not_given_a_number_of_neighbours_has_the_default_one(directories):
+def test_a_survey_of_an_input_that_was_not_given_a_number_of_neighbours_says_none(directories):
     inp = Input(minimal_particles(), minimal_kernels(), input_dir=directories[0], name='sim')          # no ngb
     inp.input_sorter = None                           # as a survey does when it runs, before anything asks the input for its hash
     survey = prepare(Survey(inp), directories)
-    assert survey.ngb == 64 and survey.fileparam[FTTAGS.nres] == 64
+    assert survey.ngb is None and 'nres' not in survey.fileparam
 
 
 def test_a_survey_that_is_made_again_with_the_same_parameters_keeps_its_name(an_input, directories):

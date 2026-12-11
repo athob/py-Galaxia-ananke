@@ -138,23 +138,28 @@ def test_the_hash_is_made_once_so_changing_an_array_later_does_not_change_it(tmp
     assert inp.hash == first
 
 
-def test_the_metadata_of_an_input_is_its_name_and_its_hash(tmp_path):
-    inp = make(tmp_path, name='mine')
-    assert inp.metadata == {'name': 'mine', 'hash': inp.hash}
+def test_the_metadata_of_an_input_is_its_name_its_hash_and_its_number_of_neighbours(tmp_path):
+    inp = make(tmp_path, name='mine', ngb=16)
+    assert inp.metadata == {'name': 'mine', 'hash': inp.hash, 'ngb': 16}
+
+
+def test_an_input_that_does_not_say_its_number_of_neighbours_has_no_metadata_for_it(tmp_path):
+    inp = make(tmp_path, name='mine', ngb=None)
+    assert inp.ngb is None and inp.metadata == {'name': 'mine', 'hash': inp.hash}
 
 
 # -- the names of the files ---------------------------------------------------------
 
-def test_the_files_are_named_after_the_name_the_hash_the_dimension_and_the_neighbours(tmp_path):
+def test_the_files_are_named_after_the_name_the_hash_and_the_dimension(tmp_path):
     inp = make(tmp_path)
     assert inp.pname == tmp_path / f"{inp.name_hash}.ebf"
-    assert inp.kname == tmp_path / f"{inp.name_hash}_d6n64_den.ebf"
+    assert inp.kname == tmp_path / f"{inp.name_hash}_d6_den.ebf"
     assert inp._hashname == tmp_path / f"{inp.name_hash}.hash"
 
 
 def test_the_files_of_kernels_in_position_space_say_so(tmp_path):
     inp = make(tmp_path, kernels=np.array([1.0, 2.0]), ngb=32)
-    assert inp.kname.name.endswith("_d3n32_den.ebf")
+    assert inp.kname.name.endswith("_d3_den.ebf") and "n32" not in inp.kname.name
 
 
 def test_the_hash_can_be_left_out_of_the_names(tmp_path):
@@ -166,7 +171,7 @@ def test_the_hash_can_be_left_out_of_the_names(tmp_path):
 def test_a_name_with_a_dot_keeps_its_hash_in_the_names_of_its_files(name, tmp_path):
     inp = make(tmp_path, name=name)
     assert inp.pname.name == f"{inp.name_hash}.ebf" and inp._hashname.name == f"{inp.name_hash}.{HASH_EXT}"
-    assert inp.kname.name == f"{inp.name_hash}_d{inp.hdim}n{inp.ngb}_den.ebf"
+    assert inp.kname.name == f"{inp.name_hash}_d{inp.hdim}_den.ebf"
 
 
 def test_two_inputs_with_the_same_name_with_a_dot_do_not_share_their_files(tmp_path):
@@ -308,14 +313,41 @@ def test_an_input_made_from_the_files_of_another_has_what_they_hold(tmp_path, nb
     first = make(tmp_path, {**minimal_particles(), 'dform': np.array([0.5, 1.5])}, k_factor=2.0, ngb=32)
     first._write_ebf_files()
     again = Input(pname=first.pname, kname=first.kname)
-    assert first.kname.name.endswith('_d6n32_den.ebf')
-    assert again.name == first.name_hash and again.ngb == 32 and again.k_factor == 1.0      # ngb is read from the name of the kernels file
+    assert first.kname.name.endswith('_d6_den.ebf')
+    assert again.name == first.name_hash and again.ngb is None and again.k_factor == 1.0    # the name of the kernels file has no number
     assert again._input_dir == tmp_path and again.pname == first.pname and again.kname == first.kname
     assert again.hdim == 6 and again.length == 2
     np.testing.assert_array_equal(again.particles['massinit'], [1000.0, 2000.0])
     np.testing.assert_array_equal(again.particles['dform'], [0.5, 1.5])
     np.testing.assert_array_equal(again.kernels, [[2.0, 4.0], [6.0, 8.0]])         # as the file holds them: already scaled
     assert set(again.keys()) == Input.all_possible_keys_in_particles
+
+
+def old_named_kernels(first):
+    """The files of an input, with the kernels named as earlier versions named them: with the number of neighbours."""
+    first._write_ebf_files()
+    old = first.kname.with_name(f"{first.pname.stem}_d6n32_den.ebf")
+    first.kname.rename(old)
+    return old
+
+
+def test_the_number_of_neighbours_is_read_in_the_name_of_kernels_that_earlier_versions_named(tmp_path, nbody1):
+    first = make(tmp_path, ngb=32)
+    old = old_named_kernels(first)
+    again = Input(pname=first.pname, kname=old)
+    again.input_sorter = None
+    assert again.ngb == 32 and again.kname == old and again.metadata['ngb'] == 32
+
+
+def test_the_backend_finds_kernels_that_earlier_versions_named_under_the_name_that_it_looks_for(tmp_path, nbody1):
+    first = make(tmp_path, ngb=32)
+    old = old_named_kernels(first)
+    again = Input(pname=first.pname, kname=old)
+    again.input_sorter = None
+    again._write_ebf_files()
+    link = nbody1 / again.name_hash / f"{again.pname.stem}_d6_den.ebf"
+    assert link.is_symlink() and link.resolve() == old.resolve()
+    assert not (nbody1 / again.name_hash / old.name).exists()
 
 
 def test_an_input_made_from_files_does_not_write_them_again(tmp_path, nbody1):

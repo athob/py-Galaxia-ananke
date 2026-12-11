@@ -59,7 +59,6 @@ class FileTemplateTags(metaclass=Singleton):
     rand_seed: str       = 'rand_seed'
     r_max: str           = 'r_max'
     r_min: str           = 'r_min'
-    nres: str            = 'nres'
     nstart: str          = 'nstart'
     rSun0: str           = 'rSun0'
     rSun1: str           = 'rSun1'
@@ -154,7 +153,6 @@ photoError\t${{{FTTAGS.photo_error}}}\t#not used
 seed\t${{{FTTAGS.rand_seed}}}\t#change if you want a different random sample
 r_max\t${{{FTTAGS.r_max}}}\t#max distance from galactic center to include
 r_min\t${{{FTTAGS.r_min}}}\t#min distance from galactic center to include
-nres\t${{{FTTAGS.nres}}}\t#nres
 nstart\t${{{FTTAGS.nstart}}}\t#integer at which to start numbering synthetic stars
 rSun[0]\t${{{FTTAGS.rSun0}}}\t#location of survey viewpoint relative to galactic center
 rSun[1]\t${{{FTTAGS.rSun1}}}
