@@ -195,6 +195,17 @@ prepared with.
   group, and the root attribute `Photometric_system_legend` (the constant `PHOTOSYSTEM_LEGEND_KEY`) points to it, as
   `All_partition_ids` points to its dataset. The columns that a post-processing adds from a magnitude (`_Intrinsic`, `_Err`...)
   are not rows: they share the key of the magnitude as a stem. `Output.magnitude_systems` is unchanged.
+- The group `PhotoSystems` of the HDF5 files has three more datasets that come from the SVO filter profile service, `offset_to_vega`
+  and `offset_to_ab` (what to add to the magnitude to have it in that system: zero where it is in it already, NaN where the
+  magnitude system is `ST`, is not said, or the service has no Vega zero point of the filter) with the unit `mag`, and
+  `effective_wavelength` with its unit (micron). The service is asked once for each system when the files are made, which needs the
+  network: when it cannot be reached a warning says so and the values of that system are NaN, and the files are made all the same.
+  The root attribute `Photometric_system_legend_source` (the constant `PHOTOSYSTEM_LEGEND_SOURCE_KEY`) is JSON text that records
+  where they come from: the service, its address, the version of astroquery that asked it, `service_version` (null: the service
+  tells none, neither in astroquery nor in its answer, so the record has a place for it), the date, and the photometric systems that
+  it could not be asked about (`unavailable_for`).
+  A run used to touch the service nowhere: it does now, but it does not need it. The tests replay the service, and the
+  conftest makes any other question of it an error.
 - `PhotoSystem.vega_to_ab_offsets` gives, for each magnitude by its key in the output, what to add to a magnitude of the Vega system
   to have it in the AB system, `2.5 log10(3631 Jy / zero point of Vega)`, from the zero points of the SVO filter profile service (a
   filter that SVO has no Vega zero point of has NaN, with a warning); `PhotoSystem.offsets_to_magnitude_system` and

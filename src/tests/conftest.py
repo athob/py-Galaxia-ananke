@@ -25,10 +25,16 @@ GALAXIA_TEST_SEED=N shifts all the seeds, to try other draws.
 
 A test works in its own temporary directory, and not in the directory that pytest was run from (where the package makes its
 files by default): a test that leaves a file there fails, with the name of the file in its report, and the file is removed.
+
+A test does not use the network either: the SVO filter profile service, which the package asks for the effective wavelengths and
+the zero points of the photometric systems (and for the legend of the files that a survey makes), raises an error when it is asked,
+unless the test is marked `network` (and only runs where GALAXIA_TEST_NETWORK is set). A test that needs its answers replays them
+(`replay_svo` in utils.py).
 """
 import os
 import pathlib
 import random
+import sys
 import zlib
 
 import pytest
@@ -68,3 +74,18 @@ def seeded_random_state(request):
     random.seed(seed)
     np.random.seed(seed)
     request.node.add_report_section("setup", "random seed", f"{seed} (the name of the test, shifted by GALAXIA_TEST_SEED={shift})")
+
+
+SVO_DRIVER_MODULE = 'photometry.SvoFpsDriver'
+
+
+@pytest.fixture(autouse=True)
+def the_service_of_svo_is_not_asked(request, monkeypatch):
+    if request.node.get_closest_marker("network"):
+        return
+    def not_asked(*args, **kwargs):
+        raise OSError("the tests do not use the network of the SVO filter profile service: replay its answers (replay_svo), or "
+                      "mark the test as network")
+    for name, module in list(sys.modules.items()):    # where the package has been imported: nothing to guard in a project that has not
+        if name.endswith(SVO_DRIVER_MODULE) and hasattr(module, "SvoFps"):
+            monkeypatch.setattr(module.SvoFps, "get_filter_list", not_asked, raising=False)

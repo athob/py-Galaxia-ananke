@@ -26,7 +26,7 @@ import h5py
 import numpy as np
 import pytest
 
-from ..galaxia_ananke._constants import LEGACY_PHOTOCAT, PARENTPARTICLE_GROUP, PARTITIONING_GROUP, PHOTOSYSTEM_GROUP, STARCATALOG_GROUP
+from ..galaxia_ananke._constants import LEGACY_PHOTOCAT, PARENTPARTICLE_GROUP, PARTITIONING_GROUP, PHOTOSYSTEM_GROUP, PHOTOSYSTEM_LEGEND_SOURCE_KEY, STARCATALOG_GROUP
 from ..galaxia_ananke.Output import Output
 from ..galaxia_ananke.photometry.Photometry import Photometry
 from .real_backend import LIMITS, real_survey                 # noqa: F401 (the fixture)
@@ -78,6 +78,14 @@ def test_the_file_has_the_groups_the_attributes_and_the_datasets_that_it_is_docu
     assert {key: system for key, system in zip(legend['key'].astype(str), legend['magnitude_system'].astype(str))} == {
         key: str(system) for key, system in real_survey.output.magnitude_systems.items()}
     assert set(legend['key'].astype(str)) <= set(h5['groups'][STARCATALOG_GROUP])
+    assert {'offset_to_vega', 'offset_to_ab', 'effective_wavelength'} <= set(legend)
+    assert all(legend[name].dtype == float and len(legend[name]) == len(legend['key']) for name in ('offset_to_vega', 'offset_to_ab', 'effective_wavelength'))
+    source = json.loads(h5['attrs'][PHOTOSYSTEM_LEGEND_SOURCE_KEY])
+    assert source['service'] == 'SVO Filter Profile Service' and isinstance(source['unavailable_for'], list)
+    if not source['unavailable_for']:                              # the service answered (nothing here needs it to)
+        assert (legend['effective_wavelength'] > 0).all()
+        in_vega = legend['magnitude_system'].astype(str) == 'Vega'
+        assert (legend['offset_to_vega'][in_vega] == 0).all()
     assert set(h5['groups'][STARCATALOG_GROUP]) == set(real_survey.output.catalogue_keys)
     assert set(h5['groups'][PARENTPARTICLE_GROUP]) == PARENT_DATASETS
     assert h5['groups'][PARTITIONING_GROUP]['partition_id'].tolist() == [0] and h5['attrs']['Cat_partition_id'] == 0

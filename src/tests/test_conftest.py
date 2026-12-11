@@ -156,3 +156,63 @@ def test_what_is_left_in_a_directory_leaves_out_what_was_there_what_is_hidden_an
     (tmp_path / "__pycache__").mkdir()
     (tmp_path / "new_directory").mkdir()
     assert [path.name for path in load_conftest().left_in(tmp_path, before)] == ["new.txt", "new_directory"]
+
+
+SVO_PACKAGE = {
+    "fake/__init__.py": "",
+    "fake/photometry/__init__.py": "",
+    "fake/photometry/SvoFpsDriver.py": textwrap.dedent('''
+        class Service:
+            def get_filter_list(self, **kwargs):
+                return "the network answered"
+
+        SvoFps = Service()
+    '''),
+    "test_svo.py": textwrap.dedent('''
+        import pytest
+
+        from fake.photometry import SvoFpsDriver
+
+
+        def test_is_not_answered():
+            with pytest.raises(OSError, match="do not use the network"):
+                SvoFpsDriver.SvoFps.get_filter_list(facility="GAIA")
+
+
+        @pytest.mark.network
+        def test_is_answered_when_it_is_marked_as_network():
+            assert SvoFpsDriver.SvoFps.get_filter_list(facility="GAIA") == "the network answered"
+
+
+        def test_is_answered_by_what_replaces_it(monkeypatch):
+            monkeypatch.setattr(SvoFpsDriver.SvoFps, "get_filter_list", lambda **kwargs: "replayed")
+            assert SvoFpsDriver.SvoFps.get_filter_list() == "replayed"
+
+
+        def test_is_the_service_again_in_the_next_test_that_is_not_marked():
+            with pytest.raises(OSError):
+                SvoFpsDriver.SvoFps.get_filter_list()
+    '''),
+}
+
+
+def run_svo(tmp_path, *selection):
+    """Run pytest, with the conftest.py of the suite, on a project that has a module of the service: (the output, the return code)."""
+    (tmp_path / "conftest.py").write_text(CONFTEST.read_text(encoding="utf-8"), encoding="utf-8")
+    for name, text in SVO_PACKAGE.items():
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    done = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--rootdir={tmp_path}",
+                           "-o", "markers=network: uses the network", *selection],
+                          capture_output=True, text=True, cwd=tmp_path)
+    return done.stdout + done.stderr, done.returncode
+
+
+def test_the_service_of_svo_raises_an_error_in_a_test_unless_it_is_marked_as_network_or_replaced(tmp_path):
+    output, code = run_svo(tmp_path)
+    assert code == 0 and "4 passed" in output
+
+
+def test_a_project_that_has_no_module_of_the_service_is_not_changed_by_the_guard(tmp_path):
+    output, code = run_litter(tmp_path, "-k", "own_directory")
+    assert code == 0 and "1 passed" in output

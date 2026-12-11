@@ -15,7 +15,8 @@
 #
 """
 Tests that use the network: the filter profile service of SVO, where the wavelengths and the zero points of the photometric systems
-come from. They only run where GALAXIA_TEST_NETWORK is set (a survey does not need them: only these two properties of a system do).
+come from. They only run where GALAXIA_TEST_NETWORK is set (a survey asks the service for the legend of its files, but the tests of a survey
+replay it: the conftest makes any other question an error).
 They check that the table that the other tests replay from a file is still what the service answers, so that those tests do not
 go on checking a service that is no longer there.
 """

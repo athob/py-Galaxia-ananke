@@ -25,6 +25,8 @@ from numpy.typing import NDArray, ArrayLike
 from warnings import warn
 from functools import cached_property
 import concurrent.futures
+import datetime
+import json
 import pathos
 import gc
 import os
@@ -45,6 +47,7 @@ from ._templates import *
 from ._defaults import *
 from .utils import classproperty, format_docstring, in_description_order, CallableDFtoNone, CallableDFtoInt, RecordingDataFrame, State, common_entries, metadata_dicts_to_consolidated_json
 from .photometry.PhotoSystem import PhotoSystem
+from .photometry.SvoFpsDriver import SvoFpsDriver
 from .Input import Input
 
 if TYPE_CHECKING:
@@ -127,7 +130,8 @@ def _write_photosystem_legend(f5: h5.File, legend: Dict[str, Any]) -> None:
         The file, which is opened to write in.
     legend : dict
         The legend, as ``Output._photosystem_legend`` gives it: the arrays of its datasets under ``columns``, and the
-        attributes of each dataset (its description, and its unit when it has one) under ``attributes``.
+        attributes of each dataset (its description, and its unit when it has one) under ``attributes``. When it has a
+        ``source`` (text), a root attribute records it.
     """
     group = f5.create_group(PHOTOSYSTEM_GROUP)
     for name, values in legend['columns'].items():
@@ -135,6 +139,8 @@ def _write_photosystem_legend(f5: h5.File, legend: Dict[str, Any]) -> None:
         for attribute, value in legend['attributes'][name].items():
             dataset.attrs[attribute] = value
     f5.attrs[PHOTOSYSTEM_LEGEND_KEY] = f"Stored under group {PHOTOSYSTEM_GROUP}"
+    if legend.get('source') is not None:
+        f5.attrs[PHOTOSYSTEM_LEGEND_SOURCE_KEY] = legend['source']
 
 
 def _decorate_post_processing(pp: CallableDFtoNone, hdf5_path_input: bool = False, flush_with_columns: Iterable[str] = (),
@@ -306,9 +312,17 @@ class Output:
             in (``Vega``, ``AB`` or ``ST``), which is the text ``None`` where
             the isochrones do not say it, as an HDF5 string has no null. The
             strings are fixed length ASCII, and each dataset has a
-            ``description`` attribute. The columns that a post-processing adds
-            from a magnitude (py-ananke's, for instance) are not rows: they
-            share the key of the magnitude as the stem of theirs.
+            ``description`` attribute. Three more datasets, of floats, come from
+            the SVO filter profile service, asked once for the survey when the
+            files are made: ``offset_to_vega`` and ``offset_to_ab``, what to add
+            to the magnitude to have it in that system (zero where it is in it
+            already, NaN where that is not known: its magnitude system is not
+            said or is not Vega or AB, the service has no Vega zero point of the
+            filter, or it could not be reached, which a warning says), and
+            ``effective_wavelength``, which has its unit as an attribute. The
+            columns that a post-processing adds from a magnitude (py-ananke's,
+            for instance) are not rows: they share the key of the magnitude as
+            the stem of theirs.
             Root-level HDF5 attributes additionally log pipeline runtime
             metadata (e.g., software versions and run parameters).
 
@@ -316,7 +330,12 @@ class Output:
             the version of this package that made it, ``Cat_partition_id`` is
             the partition that the file holds, ``All_partition_ids`` says where
             the numbers of all of them are, ``{PHOTOSYSTEM_LEGEND_KEY}`` says
-            where the legend of the photometric systems is, and the parameters and the metadata
+            where the legend of the photometric systems is, ``{PHOTOSYSTEM_LEGEND_SOURCE_KEY}`` is
+            JSON text that says where its values that come from the SVO service
+            come from (the service, its address, the version of astroquery that
+            asked it, the version of the service, which is null as the service does
+            not tell it, the date and the systems that it could not be asked about),
+            and the parameters and the metadata
             of the survey are under the prefixes ``SurveyParam_``, ``Input_``
             (the name and the hash of the input, and the number of neighbours
             of its kernels when it says it) and ``Survey_`` (its name, its
@@ -713,6 +732,93 @@ class Output:
         return {'columns': {name: self._ascii_array(values) for name, values in rows.items()},
                 'attributes': {name: {'description': description} for name, description in self._photosystem_legend_columns}}
 
+    _photosystem_conversion_columns: Tuple[Tuple[str, str, Optional[str]], ...] = (
+        ('offset_to_vega', "What to add to the magnitude to have it in the Vega system: zero where it is in it, NaN where it is not "
+                           "known (the magnitude system is not Vega or AB, or is not said, or the service has no Vega zero point "
+                           "of the filter, or could not be asked)", 'mag'),
+        ('offset_to_ab', "What to add to the magnitude to have it in the AB system: zero where it is in it, NaN where it is not "
+                         "known (the magnitude system is not Vega or AB, or is not said, or the service has no Vega zero point "
+                         "of the filter, or could not be asked)", 'mag'),
+        ('effective_wavelength', "The effective wavelength of the filter of the magnitude, NaN where the service has none or "
+                                 "could not be asked", None),
+    )
+    """The datasets of the legend that come from the SVO filter profile service, in order, with what they hold and their unit."""
+
+    @classmethod
+    def _make_photosystem_conversions(cls, photosystems: Iterable[PhotoSystem]) -> Dict[str, Any]:
+        """
+        What the legend of the photometric systems holds that comes from the SVO filter profile service: for each magnitude,
+        what to add to have it in the Vega and in the AB system, and the effective wavelength of its filter.
+
+        The service is asked once for each system, which needs the network: when it cannot be reached, a warning says it and
+        the values of the system are NaN (except the zero offset of a magnitude to the system that it is in, which is known
+        without the service). That a value is not known is not an error: it is NaN, silently, where the magnitude system of
+        the system is not Vega or AB or is not said.
+
+        Parameters
+        ----------
+        photosystems : iterable of PhotoSystem
+            The photometric systems of the survey.
+
+        Returns
+        -------
+        conversions : dict
+            The arrays of the datasets by their name under ``columns``, their attributes under ``attributes``, and under
+            ``source`` the JSON text that says where the values come from: the ``service``, its ``url``, the
+            ``astroquery_version``, the ``service_version`` (null: the service does not tell it), the date (``date_utc``) and the photometric systems that the service could not be asked
+            about (``unavailable_for``).
+        """
+        columns: Dict[str, List[float]] = {name: [] for name, _, _ in cls._photosystem_conversion_columns}
+        unavailable: List[str] = []
+        for photosystem in photosystems:
+            number = len(photosystem.mag_names)
+            nans = [float('nan')] * number
+            native = photosystem.magnitude_system
+            reachable = True
+            failure = ''
+            for target, name in (('Vega', 'offset_to_vega'), ('AB', 'offset_to_ab')):
+                try:
+                    columns[name].extend(float(offset) for offset in photosystem.offsets_to_magnitude_system(target).values())
+                except (ValueError, NotImplementedError):  # the system is not Vega or AB, or is not said: nothing to convert
+                    columns[name].extend(nans)
+                except Exception as error:  # the service could not be asked
+                    reachable, failure = False, f"{type(error).__name__}: {error}"
+                    columns[name].extend(nans)
+            if reachable:
+                try:
+                    wavelengths = np.asarray(photosystem.effective_wavelengths.to_value(DEF_UNIT.wavelength), dtype=float)
+                    columns['effective_wavelength'].extend(wavelengths.tolist())
+                except Exception as error:
+                    reachable, failure = False, f"{type(error).__name__}: {error}"
+            if not reachable:
+                columns['effective_wavelength'].extend(nans)
+                unavailable.append(photosystem.key)
+                warn(f"The SVO filter profile service could not be asked about {photosystem.key} ({failure}): its offsets to the "
+                     f"magnitude systems and its effective wavelengths are NaN in the group {PHOTOSYSTEM_GROUP} of the files",
+                     stacklevel=2)
+        attributes = {name: {'description': description, **({} if unit is None else {'unit': unit})}
+                      for name, description, unit in cls._photosystem_conversion_columns}
+        attributes['effective_wavelength']['unit'] = DEF_UNIT.wavelength.to_string()
+        source = {**SvoFpsDriver.service_source(),
+                  'date_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
+                  'unavailable_for': unavailable}
+        return {'columns': {name: np.array(values, dtype=float) for name, values in columns.items()},
+                'attributes': attributes,
+                'source': json.dumps(source)}
+
+    @cached_property
+    def _photosystem_conversions(self) -> Dict[str, Any]:
+        """What the legend of the photometric systems holds that comes from the SVO service, once for the survey."""
+        return self._make_photosystem_conversions(self.photosystems)
+
+    @cached_property
+    def _photosystem_legend_to_write(self) -> Dict[str, Any]:
+        """The legend of the photometric systems as the files hold it: its rows and what the SVO service gives of them."""
+        legend, conversions = self._photosystem_legend, self._photosystem_conversions
+        return {'columns': {**legend['columns'], **conversions['columns']},
+                'attributes': {**legend['attributes'], **conversions['attributes']},
+                'source': conversions['source']}
+
     def _make_input_optional_keys(self) -> Tuple[str, ...]:
         """
         Give the optional keys that the input has, as the catalogue has them: the index of the population is ``satid``.
@@ -809,7 +915,7 @@ class Output:
         export_keys: Tuple[str, ...] = self.export_keys
         partition_ids: List[int] = list(self._hdf5s.keys())
         photosystem_names: Tuple[str, ...] = tuple(photosystem.name for photosystem in self.photosystems)
-        photosystem_legend: Dict[str, Any] = self._photosystem_legend
+        photosystem_legend: Dict[str, Any] = self._photosystem_legend_to_write
         # with concurrent.futures.ThreadPoolExecutor(max_workers=self._max_pp_workers) as executor:  # credit to https://www.squash.io/how-to-parallelize-a-simple-python-loop/
         #     # Submit tasks to the executor
         #     futures = [executor.submit(self._singlethread_ebf_to_hdf5, i, hdf5_file, part_slices_in_ebfs, part_lengths_in_ebfs, ebfs, export_keys)
@@ -1804,7 +1910,8 @@ format_docstring(Output.__init__,
                  PARENTPARTICLE_GROUP=PARENTPARTICLE_GROUP,
                  PARTITIONING_GROUP=PARTITIONING_GROUP,
                  PHOTOSYSTEM_GROUP=PHOTOSYSTEM_GROUP,
-                 PHOTOSYSTEM_LEGEND_KEY=PHOTOSYSTEM_LEGEND_KEY)
+                 PHOTOSYSTEM_LEGEND_KEY=PHOTOSYSTEM_LEGEND_KEY,
+                 PHOTOSYSTEM_LEGEND_SOURCE_KEY=PHOTOSYSTEM_LEGEND_SOURCE_KEY)
 
 
 if __name__ == '__main__':

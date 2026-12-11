@@ -17,7 +17,7 @@
 The questions that the SVO Filter Profile Service is asked for one instrument of a photometric system.
 """
 from __future__ import annotations
-from typing import TYPE_CHECKING, List, Optional
+from typing import TYPE_CHECKING, Dict, List, Optional
 from functools import cached_property
 import warnings
 
@@ -41,6 +41,29 @@ class SvoFpsDriver:
     one.
     """
     _slash_in_isochrone_name: str = '__'
+
+    @staticmethod
+    def service_source() -> Dict[str, Optional[str]]:
+        """
+        What tells where the answers of the service come from, for a record that has to be understood later: the name of the
+        service, its address, the version of astroquery that asked it, and the version of the service. The service does not tell
+        its own: astroquery only parses the table that it answers, and the answer (a VOTable, whose own version is 1.1) has no field
+        for the version of the service or for a date of its data (checked on 11 December 2026). The version of the service is None
+        until that changes, so that a record has a place for it.
+
+        Returns
+        -------
+        source : dict
+            The ``service``, its ``url`` ('unknown' if the installed astroquery does not say it), the ``astroquery_version``, and
+            the ``service_version``, which is None.
+        """
+        import astroquery
+        url = getattr(SvoFps, 'SVO_MAIN_URL', None)
+        return {'service': 'SVO Filter Profile Service',
+                'url': 'unknown' if url is None else str(url),
+                'astroquery_version': str(astroquery.__version__),
+                'service_version': None}
+
     def __init__(self, interface: InterfaceSvoFpsDriver, instrument_index: int = 0) -> None:
         """
         Make the driver of an instrument of a photometric system.

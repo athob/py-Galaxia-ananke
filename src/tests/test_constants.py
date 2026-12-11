@@ -60,6 +60,7 @@ def package():
     ("PHOTOSYSTEM_GROUP", "PhotoSystems"),
     ("METADATA_HEADER_KEY", "Header"),
     ("PHOTOSYSTEM_LEGEND_KEY", "Photometric_system_legend"),
+    ("PHOTOSYSTEM_LEGEND_SOURCE_KEY", "Photometric_system_legend_source"),
     ("PARAMETER_METADATA_PREFIX", "SurveyParam_"),
     ("INPUT_METADATA_PREFIX", "Input_"),
     ("SURVEY_METADATA_PREFIX", "Survey_"),            # ...depends on them

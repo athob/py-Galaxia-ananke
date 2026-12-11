@@ -47,7 +47,10 @@ def photo_system(name, mag_names, magnitude_system=None):
 
 def use_photometry(monkeypatch, magnitude_systems=(None, None)):
     """The registry of the photometric systems is made of two systems that need nothing of the installation (their magnitude
-    systems are those that are given, for GAIA__DR2 and LSST: neither says it by default)."""
+    systems are those that are given, for GAIA__DR2 and LSST: neither says it by default). The SVO filter profile service answers
+    from the tables that were saved of it, for what the survey asks of it when its files are made."""
+    from .utils import replay_svo
+    replay_svo(monkeypatch, GAIA='svo_raw_GAIA.ecsv', LSST='svo_raw_LSST.ecsv')
     gaia, lsst = magnitude_systems
     monkeypatch.setattr(photometry, 'available_photo_systems', nested_dict(
         {'padova': {'GAIA__DR2': photo_system('GAIA__DR2', ['G', 'Gbp', 'Grp'], gaia), 'LSST': photo_system('LSST', ['u', 'g'], lsst)}}))

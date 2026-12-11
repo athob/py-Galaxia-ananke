@@ -18,19 +18,23 @@ Tests of how Output turns the files of the backend into HDF5 files, one for each
 partition, the groups, the attributes, the logs of the backend), the redefinition of the partitions by a rule of the user, and the
 parser of the logs of the backend. The files of the backend are synthetic (see synthetic.py).
 """
+import datetime
 import json
 import os
 
+import astroquery
 import ebf
 import h5py
 import numpy as np
 import pytest
 
 from ..galaxia_ananke._builtin_utils import metadata_dicts_to_consolidated_json
-from ..galaxia_ananke._constants import NAME, PARENTPARTICLE_GROUP, PARTITIONING_GROUP, PHOTOSYSTEM_GROUP, PHOTOSYSTEM_LEGEND_KEY, STARCATALOG_GROUP
+from ..galaxia_ananke._constants import NAME, PARENTPARTICLE_GROUP, PARTITIONING_GROUP, PHOTOSYSTEM_GROUP, PHOTOSYSTEM_LEGEND_KEY, PHOTOSYSTEM_LEGEND_SOURCE_KEY, STARCATALOG_GROUP
 from ..galaxia_ananke.__metadata__ import __url__, __version__
 from ..galaxia_ananke.Output import Output
 from .synthetic import log_text, prepared_survey, write_backend_output, write_ebf
+from .test_photo_system import GAIA_WAVELENGTHS, GAIA_ZERO_POINTS      # what the saved table of the service gives
+from .utils import replay_svo
 
 
 def read_h5(path):
@@ -38,8 +42,11 @@ def read_h5(path):
         return {'groups': {group: {key: f5[group][key][...] for key in f5[group]} for group in f5}, 'attrs': dict(f5.attrs)}
 
 
-def read(tmp_path, monkeypatch, n_gens=(0,), max_pp_workers=1, pp_auto_flush=False, rule=None, magnitude_systems=(None, None), **backend):
+def read(tmp_path, monkeypatch, n_gens=(0,), max_pp_workers=1, pp_auto_flush=False, rule=None, magnitude_systems=(None, None), service=None, **backend):
+    """``service`` is what the SVO service raises, where it is not the saved tables that it answers from."""
     survey = prepared_survey(tmp_path, monkeypatch, n_gens=n_gens, magnitude_systems=magnitude_systems)
+    if service is not None:
+        replay_svo(monkeypatch, GAIA=service, LSST=service)
     written = write_backend_output(survey, **backend)
     survey.output.read_galaxia_output(rule, max_pp_workers, pp_auto_flush)
     return survey.output, written
@@ -76,14 +83,62 @@ def test_the_attributes_of_a_file_say_where_it_comes_from_and_which_partition_it
     assert h5['groups'][PARTITIONING_GROUP]['partition_id'].tolist() == [0]
 
 
+LEGEND_ROWS = ('key', 'name', 'photometric_system', 'magnitude_system')
+LEGEND_FROM_SVO = ('offset_to_vega', 'offset_to_ab', 'effective_wavelength')
+
+
 def test_the_legend_of_the_photometric_systems_has_a_row_for_each_magnitude_of_the_catalogue(tmp_path, monkeypatch):
     output, _ = read(tmp_path, monkeypatch, n_stars=5, magnitude_systems=('Vega', 'AB'))
     legend = read_h5(output._hdf5s[0])['groups'][PHOTOSYSTEM_GROUP]
-    assert set(legend) == {'key', 'name', 'photometric_system', 'magnitude_system'}
-    rows = list(zip(*(legend[name].astype(str).tolist() for name in ('key', 'name', 'photometric_system', 'magnitude_system'))))
+    assert set(legend) == {*LEGEND_ROWS, *LEGEND_FROM_SVO}
+    rows = list(zip(*(legend[name].astype(str).tolist() for name in LEGEND_ROWS)))
     assert rows == [('gaia__dr2_g', 'G', 'padova/GAIA__DR2', 'Vega'), ('gaia__dr2_gbp', 'Gbp', 'padova/GAIA__DR2', 'Vega'),
                     ('gaia__dr2_grp', 'Grp', 'padova/GAIA__DR2', 'Vega')]       # the survey has the one system, GAIA__DR2
-    assert all(legend[name].dtype.kind == 'S' for name in legend)               # fixed length ASCII
+    assert all(legend[name].dtype.kind == 'S' for name in LEGEND_ROWS)           # fixed length ASCII
+    assert all(legend[name].dtype == float and len(legend[name]) == 3 for name in LEGEND_FROM_SVO)
+
+
+def test_the_legend_has_the_offsets_and_the_wavelengths_that_the_service_gives(tmp_path, monkeypatch):
+    output, _ = read(tmp_path, monkeypatch, n_stars=5, magnitude_systems=('Vega', 'AB'))
+    legend = read_h5(output._hdf5s[0])['groups'][PHOTOSYSTEM_GROUP]
+    assert legend['offset_to_vega'].tolist() == [0.0, 0.0, 0.0]                   # the magnitudes are in the Vega system
+    assert legend['offset_to_ab'].tolist() == pytest.approx([2.5 * np.log10(3631 / zero_point) for zero_point in GAIA_ZERO_POINTS], rel=1e-9)
+    assert legend['effective_wavelength'].tolist() == pytest.approx(GAIA_WAVELENGTHS, rel=1e-9)
+
+
+def test_the_offsets_of_the_magnitudes_of_the_ab_system_are_those_to_vega_and_zero_to_ab(tmp_path, monkeypatch):
+    output, _ = read(tmp_path, monkeypatch, n_stars=5, magnitude_systems=('AB', None))
+    legend = read_h5(output._hdf5s[0])['groups'][PHOTOSYSTEM_GROUP]
+    assert legend['offset_to_ab'].tolist() == [0.0, 0.0, 0.0]
+    assert legend['offset_to_vega'].tolist() == pytest.approx([-2.5 * np.log10(3631 / zero_point) for zero_point in GAIA_ZERO_POINTS], rel=1e-9)
+
+
+def test_the_offsets_are_nan_where_the_isochrones_do_not_say_the_magnitude_system_and_the_wavelengths_are_there(tmp_path, monkeypatch):
+    output, _ = read(tmp_path, monkeypatch, n_stars=5)
+    legend = read_h5(output._hdf5s[0])['groups'][PHOTOSYSTEM_GROUP]
+    assert np.isnan(legend['offset_to_vega']).all() and np.isnan(legend['offset_to_ab']).all()
+    assert legend['effective_wavelength'].tolist() == pytest.approx(GAIA_WAVELENGTHS, rel=1e-9)
+
+
+def test_a_survey_whose_service_cannot_be_reached_still_has_its_files_with_nan_and_a_warning(tmp_path, monkeypatch):
+    with pytest.warns(UserWarning, match=r"could not be asked about padova/GAIA__DR2 \(OSError: no network\)"):
+        output, _ = read(tmp_path, monkeypatch, n_stars=5, magnitude_systems=('AB', None), service=OSError("no network"))
+    h5 = read_h5(output._hdf5s[0])
+    legend = h5['groups'][PHOTOSYSTEM_GROUP]
+    assert legend['offset_to_ab'].tolist() == [0.0, 0.0, 0.0]                      # known without the service
+    assert np.isnan(legend['offset_to_vega']).all() and np.isnan(legend['effective_wavelength']).all()
+    assert json.loads(h5['attrs'][PHOTOSYSTEM_LEGEND_SOURCE_KEY])['unavailable_for'] == ['padova/GAIA__DR2']
+    assert len(h5['groups'][STARCATALOG_GROUP]['gaia__dr2_g']) == 5
+
+
+def test_the_source_of_the_legend_is_in_the_attributes_of_the_file(tmp_path, monkeypatch):
+    output, _ = read(tmp_path, monkeypatch, n_stars=5, magnitude_systems=('Vega', 'AB'))
+    source = json.loads(read_h5(output._hdf5s[0])['attrs'][PHOTOSYSTEM_LEGEND_SOURCE_KEY])
+    assert set(source) == {'service', 'url', 'astroquery_version', 'service_version', 'date_utc', 'unavailable_for'}
+    assert source['service_version'] is None            # the service does not tell its version
+    assert source['service'] == 'SVO Filter Profile Service' and source['unavailable_for'] == []
+    assert source['astroquery_version'] == astroquery.__version__ and source['url'] != 'unknown'
+    assert datetime.datetime.fromisoformat(source['date_utc']).tzinfo is not None
 
 
 def test_the_legend_has_the_none_text_for_a_magnitude_system_that_the_isochrones_do_not_say(tmp_path, monkeypatch):
@@ -104,8 +159,11 @@ def test_each_dataset_of_the_legend_says_what_it_holds(tmp_path, monkeypatch):
     output, _ = read(tmp_path, monkeypatch, n_stars=5)
     with h5py.File(output._hdf5s[0], 'r') as f5:
         descriptions = {name: f5[PHOTOSYSTEM_GROUP][name].attrs['description'] for name in f5[PHOTOSYSTEM_GROUP]}
-    assert set(descriptions) == {'key', 'name', 'photometric_system', 'magnitude_system'}
+    assert set(descriptions) == {*LEGEND_ROWS, *LEGEND_FROM_SVO}
     assert all(isinstance(text, str) and text for text in descriptions.values()) and "None" in descriptions['magnitude_system']
+    with h5py.File(output._hdf5s[0], 'r') as f5:
+        units = {name: f5[PHOTOSYSTEM_GROUP][name].attrs.get('unit') for name in LEGEND_FROM_SVO}
+    assert units == {'offset_to_vega': 'mag', 'offset_to_ab': 'mag', 'effective_wavelength': 'micron'}
 
 
 def test_the_attribute_of_a_file_says_where_the_legend_is(tmp_path, monkeypatch):
@@ -117,8 +175,8 @@ def test_the_legend_is_the_same_in_the_file_of_each_partition(tmp_path, monkeypa
     output, _ = read(tmp_path, monkeypatch, n_stars=6, rule=odd_or_even_px, magnitude_systems=('Vega', 'AB'))
     legends = [read_h5(path)['groups'][PHOTOSYSTEM_GROUP] for path in output._hdf5s.values()]
     assert len(legends) == 2
-    assert all({name: values.tolist() for name, values in legend.items()} == {name: values.tolist() for name, values in legends[0].items()}
-               for legend in legends)
+    for legend in legends:
+        np.testing.assert_equal(legend, legends[0])                                 # NaN is equal to NaN here
 
 
 def test_the_attributes_of_a_file_have_all_the_metadata_of_the_output(tmp_path, monkeypatch):

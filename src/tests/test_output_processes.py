@@ -43,7 +43,7 @@ def write_directly(output, partition, path, verbose=False):
     Output._singlethread_ebf_to_hdf5(partitions.index(partition), partition, partitions, path,
                                      output._Output__ebfs_part_slices[partition], output._Output__ebfs_part_lengths[partition],
                                      output._ebfs, output.export_keys, output.all_metadata, verbose,
-                                     photosystem_legend=output._photosystem_legend)
+                                     photosystem_legend=output._photosystem_legend_to_write)
     return path
 
 
@@ -61,7 +61,7 @@ def test_the_function_of_the_processes_writes_the_file_that_the_processes_wrote(
     by_processes = read_h5(output._hdf5s[partition])
     assert set(directly['groups']) == set(by_processes['groups'])
     for group in by_processes['groups']:
-        assert {k: v.tolist() for k, v in directly['groups'][group].items()} == {k: v.tolist() for k, v in by_processes['groups'][group].items()}
+        np.testing.assert_equal(directly['groups'][group], by_processes['groups'][group])           # NaN is equal to NaN here
     assert {k: v.tolist() if hasattr(v, 'tolist') else v for k, v in directly['attrs'].items()} == {
         k: v.tolist() if hasattr(v, 'tolist') else v for k, v in by_processes['attrs'].items()}
 
