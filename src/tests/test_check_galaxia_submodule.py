@@ -263,6 +263,38 @@ def test_sources_that_are_not_a_git_repository_end_up_with_the_backend_at_the_pi
     assert os.access(backend / 'build-aux' / 'install-sh', os.X_OK)
 
 
+def test_a_second_run_of_the_check_in_the_same_unpacked_sources_finds_the_backend_that_the_first_cloned(world, monkeypatch):
+    # setup.py can be run more than once in the sources that an sdist unpacks into (python -m build and pip do, to ask for
+    # the requirements of the build and then to build), and a later run finds the clone of the first
+    world.github_says(monkeypatch)
+    root = world.sources('sdist', git_repository=False)
+    build.check_galaxia_submodule(root)
+    build.check_galaxia_submodule(root)
+    assert git('rev-parse', 'HEAD', cwd=root / build.GALAXIA_SUBMODULE_NAME) == world.first
+
+
+def test_a_backend_cloned_by_an_earlier_run_is_not_cloned_again_and_is_put_at_the_pinned_commit(world, monkeypatch):
+    world.github_says(monkeypatch)
+    root = world.sources('sdist', git_repository=False)
+    build.clone_and_checkout_submodules(root, [build.GALAXIA_SUBMODULE_NAME])
+    backend = root / build.GALAXIA_SUBMODULE_NAME
+    git('checkout', world.second, cwd=backend)                                         # left at another commit
+    said = []
+    with mock.patch.object(build, 'say', said.append):
+        build.clone_and_checkout_submodules(root, [build.GALAXIA_SUBMODULE_NAME])
+    assert not any('Cloning into' in line for line in said)
+    assert git('rev-parse', 'HEAD', cwd=backend) == world.first
+
+
+def test_a_folder_that_is_not_a_clone_is_still_an_error_when_it_is_in_the_way_of_the_clone(world, monkeypatch):
+    world.github_says(monkeypatch)
+    root = world.sources('sdist', git_repository=False)
+    (root / build.GALAXIA_SUBMODULE_NAME).mkdir()
+    (root / build.GALAXIA_SUBMODULE_NAME / 'something').write_text('that git did not put there')
+    with pytest.raises(CompileError, match=f"Error cloning {build.GALAXIA_SUBMODULE_NAME} .*\\n.*already exists and is not an empty directory"):
+        build.clone_and_checkout_submodules(root, [build.GALAXIA_SUBMODULE_NAME])
+
+
 def test_a_commit_that_cannot_be_checked_out_is_an_error(world, monkeypatch):
     world.github_says(monkeypatch, commit='0' * 40)
     root = world.sources('sdist', git_repository=False)
