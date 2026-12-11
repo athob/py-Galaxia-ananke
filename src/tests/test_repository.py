@@ -265,6 +265,20 @@ def test_the_documents_state_the_supported_python_range():
     assert f"Python 3.{first} to 3.{last} (" in readme
 
 
+def unreleased():
+    """The text of the section [Unreleased] of the changelog, up to the next section."""
+    return re.search(r"^## \[Unreleased\]\n(.*?)(?=^## \[)", read("CHANGELOG.md"), flags=re.MULTILINE | re.DOTALL).group(1)
+
+
+def test_the_unreleased_section_gives_one_python_range_and_it_is_the_one_of_setup_py():
+    # the entries of a release say what it is, not the steps that were taken to get there: a range that an earlier step
+    # had would be wrong for whoever reads the section as the notes of the release
+    first, last = supported_pythons()
+    text = " ".join(unreleased().split())
+    assert set(re.findall(r"(?<![\d.])3\.\d+ to 3\.\d+", text)) == {f"3.{first} to 3.{last}"}
+    assert set(re.findall(r"`python_requires` is `([^`]+)`", text)) == {f">=3.{first},<3.{last + 1}"}
+
+
 def test_ruff_checks_for_the_oldest_python_supported():
     # syntax of a newer Python would be accepted by ruff, and fail for the users of the oldest one
     first, _ = supported_pythons()

@@ -153,8 +153,6 @@ prepared with.
 - Tests that use the network, only run where `GALAXIA_TEST_NETWORK` is set: the wavelengths and the
   zero points that the SVO service gives for Gaia are those of the saved table that the other
   tests replay, so that those do not go on checking a service that has changed.
-- The classifiers of the package list the Python versions it supports, 3.9 to 3.12, so that
-  PyPI shows them.
 - CodeQL code scanning of the Python source, on `develop`, on its pull requests and every
   week, which reports to Security > Code scanning and which `stable` does not wait for.
 - OpenSSF Scorecard, which grades the supply-chain habits of the repository every week from
@@ -237,6 +235,8 @@ prepared with.
 - A test checks that no docstring goes back to a less indented line straight after an indented block or a list, which Sphinx
   reports and the docs job only warns about; a number and a full stop at the start of a line of a paragraph is text, not a
   list.
+- A test checks that the `[Unreleased]` section of the changelog gives one Python range, and that it is the one of
+  `python_requires` in `setup.py`: the entries of a release say what it is and not the steps that were taken to get there.
 
 ### Changed
 
@@ -341,18 +341,17 @@ prepared with.
   account by hand. The keyword `fsample` is deprecated (it still means the sampling factor of one generation, and warns), and so is
   the property `Survey.fsample` in favour of `Survey.sampling_factor`, which is also recorded in the metadata of the catalogues
   (`Survey_sampling_factor`). The parameters of a survey, hence its hash and the names of its files, do not change.
-- vaex is pinned to 4.20 (it was 4.19), which declares the Pythons 3.9 to 3.15 (4.19: 3.9 to 3.12) and whose `export_hdf5` works with
+- vaex is pinned to 4.20 (it was 4.19), which supports more Pythons and whose `export_hdf5` works with
   numpy 2 (it did not in 4.19 with numpy 2.4). The two functions that the package replaces in vaex, the loader of HDF5 files and
-  `open_many`, are the same in the two versions, so the patch is unchanged. The Pythons that the package declares are not yet
-  those of vaex: they wait for its other requirements.
+  `open_many`, are the same in the two versions, so the patch is unchanged.
 - The documentation of the patch that the package makes to vaex now gives its two reasons: vaex 4.19.0 and later open a group
   as one that holds its columns in a subgroup `columns` (the catalogues have them in the group itself), and its `open_many` takes no
   keyword (the package gives it the `group`); leaving the comment and blank lines of a list out, which the documentation gave as
   the reason, vaex already does. Two tests that are expected to fail say what vaex alone does not do; when one passes, the patch,
   or the part of it, is no longer needed.
-- Python 3.13 is supported: `python_requires` is `>=3.9,<3.14`, the classifiers name it, and the tests of the CI run on it too
-  (vaex 4.20 allows Pythons up to 3.15; the package follows as its other requirements are checked on each).
-- Python 3.14 is supported: `python_requires` is `>=3.9,<3.15`, the classifiers name it, and the tests of the CI run on it too.
+- Python 3.9 to 3.14 is supported: `python_requires` is `>=3.9,<3.15`, the Pythons that the tests of CI run on; the classifiers
+  name them, so that PyPI shows them; and the README says so too, where it said Python 3.7.12 to 3.11. Python 3.15 waits for
+  pandas 3, which vaex 4.20 requires from that version.
 - The notes of `make_survey` no longer say that a survey that needs a new pool of workers after another one can hang (issue
   [6](https://github.com/athob/py-Galaxia-ananke/issues/6)): it did until vaex hashed with one thread in the processes made by
   `fork`. The recommendation of the same `max_pp_workers` stays, for the memory that each pool of workers keeps alive.
@@ -399,8 +398,6 @@ prepared with.
 - Two regular expressions and a docstring held a backslash that Python reads as an invalid
   escape sequence, and warns about (a `SyntaxWarning` on Python 3.12, a
   `DeprecationWarning` before): they are raw strings now, with the same value.
-- The README said that Python 3.7.12 to 3.11 was supported: the package supports 3.9 to
-  3.12.
 - The Zenodo record declared the license GPL-3.0-or-later: the package is
   AGPL-3.0-or-later.
 - A survey that was made again with other parameters kept the name of the first one (the hash
