@@ -670,6 +670,7 @@ class Input:
         temp_dir.mkdir(parents=True, exist_ok=True)
         make_symlink(kname, temp_dir, name=self._kname_for_backend)
         make_symlink(pname, temp_dir)
+        GALAXIA_FILENAMES.mkdir(parents=True, exist_ok=True)  # the backend only has it for the example list that it carries
         temp_filename = GALAXIA_FILENAMES / f"{self.name_hash}.txt"
         temp_filename.write_text(FILENAME_TEMPLATE.substitute(name=self.name_hash, pname=pname.name))
         return temp_filename

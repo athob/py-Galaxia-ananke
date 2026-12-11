@@ -392,6 +392,9 @@ prepared with.
   and the dimension of the kernels (`sim.ebf` gives `sim_d6_den.ebf`), and says which file it did not find, where it
   stopped with an error that does not name it. A parameter file that has `nres` is refused, and one that has not is the
   one that Galaxia writes. The submodule has to be at the commit of the backend that has it removed.
+- The example `m81` of the backend, which came from the original ananke project (Sanderson et al. 2020): nine files of the
+  old format `d3n8_metric.dat` (38 MB) and the list of inputs `m81.txt`, which nothing in the backend or in Galaxia read.
+  The directory of the lists of inputs that the example gave is made by Galaxia now.
 - The photometric systems `WFIRST`, `WFIRST+HST__WFC3` and `GAIA__0+TYCHO+2MASS` are no longer
   offered, and neither are their directories in the library nor their branches in the backend.
   `Roman` is the system of the mission that `WFIRST` named, with the filters of 2024, and

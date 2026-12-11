@@ -20,6 +20,7 @@ installation). The hashes are pinned: they name the cache of an input, so a chan
 """
 import os
 import re
+import sys
 import types
 
 import ebf
@@ -298,6 +299,17 @@ def test_the_backend_finds_the_files_through_a_directory_and_a_list_of_its_input
     for path in (inp.pname, inp.kname):
         link = nbody1 / inp.name_hash / path.name
         assert link.is_symlink() and link.resolve() == path.resolve()
+
+
+def test_the_directory_of_the_lists_of_inputs_is_made_when_the_backend_does_not_have_it(tmp_path, monkeypatch):
+    module = sys.modules[Input.__module__]
+    directory = tmp_path / 'GalaxiaData' / 'nbody1'
+    directory.mkdir(parents=True)                                       # no 'filenames' in it, as in a backend without its example
+    monkeypatch.setattr(module, 'GALAXIA_NBODY1', directory)
+    monkeypatch.setattr(module, 'GALAXIA_FILENAMES', directory / 'filenames')
+    inp = make(tmp_path)
+    listing = inp._write_ebf_files()
+    assert listing == directory / 'filenames' / f"{inp.name_hash}.txt" and listing.is_file()
 
 
 def test_preparing_the_input_writes_the_parameters_and_the_files_and_says_where_they_are(tmp_path, nbody1):
