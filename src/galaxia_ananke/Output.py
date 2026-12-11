@@ -117,6 +117,26 @@ def _flush_extra_columns_to_hdf5(vaex_df: vaex.DataFrame, hdf5_file: pathlib.Pat
                 f5.attrs[k] = v if isinstance(v, (bool, int, float, str)) else v(f5.attrs)
 
 
+def _write_photosystem_legend(f5: h5.File, legend: Dict[str, Any]) -> None:
+    """
+    Write the legend of the photometric systems in the HDF5 file of a partition: its group, and the attribute that says where it is.
+
+    Parameters
+    ----------
+    f5 : h5py.File
+        The file, which is opened to write in.
+    legend : dict
+        The legend, as ``Output._photosystem_legend`` gives it: the arrays of its datasets under ``columns``, and the
+        attributes of each dataset (its description, and its unit when it has one) under ``attributes``.
+    """
+    group = f5.create_group(PHOTOSYSTEM_GROUP)
+    for name, values in legend['columns'].items():
+        dataset = group.create_dataset(name=name, data=values)
+        for attribute, value in legend['attributes'][name].items():
+            dataset.attrs[attribute] = value
+    f5.attrs[PHOTOSYSTEM_LEGEND_KEY] = f"Stored under group {PHOTOSYSTEM_GROUP}"
+
+
 def _decorate_post_processing(pp: CallableDFtoNone, hdf5_path_input: bool = False, flush_with_columns: Iterable[str] = (),
                               max_thread_workers: Optional[int] = None,
                               update_metadata: Optional[Dict[str, Union[str,float,int]]] = None,
@@ -272,18 +292,31 @@ class Output:
             (single by default, splittable via a ``partitionid`` key of the
             input particles or a custom ``partitioning_rule``; a star whose
             partition is negative is left out of the catalogue). Each file
-            contains three root groups: ``{STARCATALOG_GROUP}``, with datasets
+            contains four root groups: ``{STARCATALOG_GROUP}``, with datasets
             for individual catalogue columns, ``{PARENTPARTICLE_GROUP}``,
             holding parent-particle properties and within-file and cross-file
-            demographic statistics, and ``{PARTITIONING_GROUP}``, whose dataset
-            ``partition_id`` lists the partitions of the catalogue.
+            demographic statistics, ``{PARTITIONING_GROUP}``, whose dataset
+            ``partition_id`` lists the partitions of the catalogue, and
+            ``{PHOTOSYSTEM_GROUP}``, the legend of the photometric systems of
+            the survey: what tells which of the columns are magnitudes, and
+            how to use them. Its datasets all have a row for each magnitude of
+            the catalogue: ``key`` is its column in ``{STARCATALOG_GROUP}``,
+            ``name`` its name in the isochrones, ``photometric_system`` its
+            system, and ``magnitude_system`` the magnitude system that it is
+            in (``Vega``, ``AB`` or ``ST``), which is the text ``None`` where
+            the isochrones do not say it, as an HDF5 string has no null. The
+            strings are fixed length ASCII, and each dataset has a
+            ``description`` attribute. The columns that a post-processing adds
+            from a magnitude (py-ananke's, for instance) are not rows: they
+            share the key of the magnitude as the stem of theirs.
             Root-level HDF5 attributes additionally log pipeline runtime
             metadata (e.g., software versions and run parameters).
 
             These attributes record where a file comes from: ``Header`` names
             the version of this package that made it, ``Cat_partition_id`` is
             the partition that the file holds, ``All_partition_ids`` says where
-            the numbers of all of them are, and the parameters and the metadata
+            the numbers of all of them are, ``{PHOTOSYSTEM_LEGEND_KEY}`` says
+            where the legend of the photometric systems is, and the parameters and the metadata
             of the survey are under the prefixes ``SurveyParam_``, ``Input_``
             (the name and the hash of the input, and the number of neighbours
             of its kernels when it says it) and ``Survey_`` (its name, its
@@ -634,6 +667,52 @@ class Output:
         """
         return cls._make_export_keys(photosystems, extra_keys=cls._postprocess_keys+extra_keys)
 
+    _photosystem_legend_columns: Tuple[Tuple[str, str], ...] = (
+        ('key', "The key of the magnitude in the catalogue (a dataset of the group StarCatalog)"),
+        ('name', "The name of the magnitude in the isochrones"),
+        ('photometric_system', "The photometric system of the magnitude, as the survey names it (category and name)"),
+        ('magnitude_system', "The magnitude system of the magnitude: Vega, AB or ST, or None where the isochrones do not say it"),
+    )
+    """The datasets of the legend of the photometric systems in the HDF5 files, in order, with what they hold."""
+
+    @staticmethod
+    def _ascii_array(values: Iterable[Any]) -> NDArray:
+        """
+        The strings of the values as an array of fixed length ASCII (what the tools that read HDF5 files all read as it is).
+
+        Parameters
+        ----------
+        values : iterable
+            The values, each of which is turned to text. What is not ASCII is escaped (``\\xe9`` for an accented e).
+
+        Returns
+        -------
+        array : numpy.ndarray
+            The array of bytes strings, whose dtype is ``S`` followed by the length of the longest.
+        """
+        return np.array([str(value).encode('ascii', 'backslashreplace') for value in values], dtype='S')
+
+    @cached_property
+    def _photosystem_legend(self) -> Dict[str, Any]:
+        """
+        The legend of the photometric systems of the survey, which the HDF5 files have as a group: what is needed to use
+        the magnitudes of the catalogue as magnitudes, a row for each of them, in the order of the photometric systems and of
+        their magnitudes.
+
+        It is a dictionary of ``columns``, the array of each dataset by its name, and of ``attributes``, those of each
+        dataset by its name: ``description`` and, where it has one, ``unit``. The magnitude system is the text ``None`` where
+        the isochrones do not say it, as an HDF5 attribute or string has no null.
+        """
+        rows: Dict[str, List[str]] = {name: [] for name, _ in self._photosystem_legend_columns}
+        for photosystem in self.photosystems:
+            for key, name in zip(photosystem.to_export_keys, photosystem.mag_names):
+                rows['key'].append(key)
+                rows['name'].append(name)
+                rows['photometric_system'].append(photosystem.key)
+                rows['magnitude_system'].append(str(photosystem.magnitude_system))
+        return {'columns': {name: self._ascii_array(values) for name, values in rows.items()},
+                'attributes': {name: {'description': description} for name, description in self._photosystem_legend_columns}}
+
     def _make_input_optional_keys(self) -> Tuple[str, ...]:
         """
         Give the optional keys that the input has, as the catalogue has them: the index of the population is ``satid``.
@@ -730,6 +809,7 @@ class Output:
         export_keys: Tuple[str, ...] = self.export_keys
         partition_ids: List[int] = list(self._hdf5s.keys())
         photosystem_names: Tuple[str, ...] = tuple(photosystem.name for photosystem in self.photosystems)
+        photosystem_legend: Dict[str, Any] = self._photosystem_legend
         # with concurrent.futures.ThreadPoolExecutor(max_workers=self._max_pp_workers) as executor:  # credit to https://www.squash.io/how-to-parallelize-a-simple-python-loop/
         #     # Submit tasks to the executor
         #     futures = [executor.submit(self._singlethread_ebf_to_hdf5, i, hdf5_file, part_slices_in_ebfs, part_lengths_in_ebfs, ebfs, export_keys)
@@ -738,7 +818,7 @@ class Output:
         #     _ = [future.result() for future in concurrent.futures.as_completed(futures)]
         with pathos.pools.ProcessPool(self._max_pp_workers) as executor:  # credit to https://github.com/uqfoundation/pathos/issues/158#issuecomment-449636971
             # Submit tasks to the executor
-            futures = [executor.apipe(self._singlethread_ebf_to_hdf5, i, partition_id, partition_ids, hdf5_file, part_slices_in_ebfs, part_lengths_in_ebfs, ebfs, export_keys, self.all_metadata, self.verbose, photosystem_names)
+            futures = [executor.apipe(self._singlethread_ebf_to_hdf5, i, partition_id, partition_ids, hdf5_file, part_slices_in_ebfs, part_lengths_in_ebfs, ebfs, export_keys, self.all_metadata, self.verbose, photosystem_names, photosystem_legend)
                        for i, (partition_id, hdf5_file, part_slices_in_ebfs, part_lengths_in_ebfs) in enumerate(common_entries(self._hdf5s, self.__ebfs_part_slices, self.__ebfs_part_lengths))]
             # Collect the results
             _ = [future.get() for future in futures]
@@ -753,14 +833,16 @@ class Output:
                                   part_lengths_in_ebfs: Dict[str, int],
                                   ebfs: List[pathlib.Path], export_keys: Tuple[str, ...],
                                   metadata: Dict[str, Union[str,float,int]],
-                                  verbose: bool = True, photosystem_names: Tuple[str, ...] = ()) -> None:
+                                  verbose: bool = True, photosystem_names: Tuple[str, ...] = (),
+                                  photosystem_legend: Optional[Dict[str, Any]] = None) -> None:
         """
         Make the HDF5 file of a partition from the files of the backend.
 
         The file has the three groups of the catalogue, and the stars of the partition in each of the files of the backend,
         which are taken in turn, the file that comes first depending on the place of the partition. The attributes give the
         consolidated logs of the backend, a header, the number of the partition, where the numbers of all of them are, and
-        the metadata of the survey. The group of the parent particles is left to be filled by the post-processing.
+        the metadata of the survey. The group of the parent particles is left to be filled by the post-processing. It has
+        the group of the legend of the photometric systems too, when it is given one.
 
         Parameters
         ----------
@@ -787,6 +869,9 @@ class Output:
         photosystem_names : tuple of str, optional
             The photometric systems, whose information on their isochrones the logs of the backend may hold. Default to
             none.
+        photosystem_legend : dict, optional
+            The legend of the photometric systems (``_photosystem_legend``), written in the file. Default to None, which
+            leaves the file without it.
         """
         header_ebf: str          = str(ebfs[0].resolve())
         ebfs = [ebf_path for ebf_path in ebfs if ebf_path.name in part_lengths_in_ebfs]
@@ -848,6 +933,8 @@ class Output:
                 name='partition_id',
                 data=partition_ids
                 )
+            if photosystem_legend is not None:
+                _write_photosystem_legend(f5, photosystem_legend)
             for k, v in metadata.items():
                 f5.attrs[k] = v
 
@@ -1715,7 +1802,9 @@ format_docstring(Output.__init__,
                       for key, desc in in_description_order(Output._all_optional_properties)]),
                  STARCATALOG_GROUP=STARCATALOG_GROUP,
                  PARENTPARTICLE_GROUP=PARENTPARTICLE_GROUP,
-                 PARTITIONING_GROUP=PARTITIONING_GROUP)
+                 PARTITIONING_GROUP=PARTITIONING_GROUP,
+                 PHOTOSYSTEM_GROUP=PHOTOSYSTEM_GROUP,
+                 PHOTOSYSTEM_LEGEND_KEY=PHOTOSYSTEM_LEGEND_KEY)
 
 
 if __name__ == '__main__':

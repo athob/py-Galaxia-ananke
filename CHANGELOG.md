@@ -187,6 +187,14 @@ prepared with.
   `Output.magnitude_systems` gives the system of each magnitude of a catalogue by its key. An isochrone that is added from its data
   can say it with the keyword `magnitude_system` of `Photometry().add_isochrone`, which writes that line. As it is in the
   descriptor, it is also in the logs of the backend of the ebf and the HDF5 files (`isochrone_info_<system>`).
+- The HDF5 files have a fourth root group, `PhotoSystems` (the constant `PHOTOSYSTEM_GROUP`), that says which columns of
+  `StarCatalog` are magnitudes and of which photometric system. It has one row per magnitude column in 1-D datasets of
+  fixed-length ASCII, `key` (the column, e.g. `gaia__dr2_g`), `name` (the magnitude in the isochrones, e.g. `G`),
+  `photometric_system` (e.g. `padova/GAIA__DR2`) and `magnitude_system` (`Vega`, `AB`, `ST`, or the text `None` where the
+  descriptor does not say it, as HDF5 has no null), each with a `description` attribute. Every partition file holds the same
+  group, and the root attribute `Photometric_system_legend` (the constant `PHOTOSYSTEM_LEGEND_KEY`) points to it, as
+  `All_partition_ids` points to its dataset. The columns that a post-processing adds from a magnitude (`_Intrinsic`, `_Err`...)
+  are not rows: they share the key of the magnitude as a stem. `Output.magnitude_systems` is unchanged.
 - `PhotoSystem.vega_to_ab_offsets` gives, for each magnitude by its key in the output, what to add to a magnitude of the Vega system
   to have it in the AB system, `2.5 log10(3631 Jy / zero point of Vega)`, from the zero points of the SVO filter profile service (a
   filter that SVO has no Vega zero point of has NaN, with a warning); `PhotoSystem.offsets_to_magnitude_system` and

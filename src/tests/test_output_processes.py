@@ -42,7 +42,8 @@ def write_directly(output, partition, path, verbose=False):
     partitions = list(output._hdf5s)
     Output._singlethread_ebf_to_hdf5(partitions.index(partition), partition, partitions, path,
                                      output._Output__ebfs_part_slices[partition], output._Output__ebfs_part_lengths[partition],
-                                     output._ebfs, output.export_keys, output.all_metadata, verbose)
+                                     output._ebfs, output.export_keys, output.all_metadata, verbose,
+                                     photosystem_legend=output._photosystem_legend)
     return path
 
 

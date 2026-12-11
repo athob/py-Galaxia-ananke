@@ -26,7 +26,7 @@ import h5py
 import numpy as np
 import pytest
 
-from ..galaxia_ananke._constants import LEGACY_PHOTOCAT, PARENTPARTICLE_GROUP, PARTITIONING_GROUP, STARCATALOG_GROUP
+from ..galaxia_ananke._constants import LEGACY_PHOTOCAT, PARENTPARTICLE_GROUP, PARTITIONING_GROUP, PHOTOSYSTEM_GROUP, STARCATALOG_GROUP
 from ..galaxia_ananke.Output import Output
 from ..galaxia_ananke.photometry.Photometry import Photometry
 from .real_backend import LIMITS, real_survey                 # noqa: F401 (the fixture)
@@ -73,7 +73,11 @@ def test_the_catalogue_has_the_types_of_its_columns(real_survey):
 
 def test_the_file_has_the_groups_the_attributes_and_the_datasets_that_it_is_documented_to_have(real_survey):
     h5 = read_h5(real_survey.output._hdf5s[0])
-    assert set(h5['groups']) == {STARCATALOG_GROUP, PARENTPARTICLE_GROUP, PARTITIONING_GROUP}
+    assert set(h5['groups']) == {STARCATALOG_GROUP, PARENTPARTICLE_GROUP, PARTITIONING_GROUP, PHOTOSYSTEM_GROUP}
+    legend = h5['groups'][PHOTOSYSTEM_GROUP]                     # the real isochrones say their magnitude system
+    assert {key: system for key, system in zip(legend['key'].astype(str), legend['magnitude_system'].astype(str))} == {
+        key: str(system) for key, system in real_survey.output.magnitude_systems.items()}
+    assert set(legend['key'].astype(str)) <= set(h5['groups'][STARCATALOG_GROUP])
     assert set(h5['groups'][STARCATALOG_GROUP]) == set(real_survey.output.catalogue_keys)
     assert set(h5['groups'][PARENTPARTICLE_GROUP]) == PARENT_DATASETS
     assert h5['groups'][PARTITIONING_GROUP]['partition_id'].tolist() == [0] and h5['attrs']['Cat_partition_id'] == 0

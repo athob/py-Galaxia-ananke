@@ -27,7 +27,7 @@ import numpy as np
 import pytest
 
 from ..galaxia_ananke._builtin_utils import metadata_dicts_to_consolidated_json
-from ..galaxia_ananke._constants import NAME, PARENTPARTICLE_GROUP, PARTITIONING_GROUP, STARCATALOG_GROUP
+from ..galaxia_ananke._constants import NAME, PARENTPARTICLE_GROUP, PARTITIONING_GROUP, PHOTOSYSTEM_GROUP, PHOTOSYSTEM_LEGEND_KEY, STARCATALOG_GROUP
 from ..galaxia_ananke.__metadata__ import __url__, __version__
 from ..galaxia_ananke.Output import Output
 from .synthetic import log_text, prepared_survey, write_backend_output, write_ebf
@@ -38,8 +38,8 @@ def read_h5(path):
         return {'groups': {group: {key: f5[group][key][...] for key in f5[group]} for group in f5}, 'attrs': dict(f5.attrs)}
 
 
-def read(tmp_path, monkeypatch, n_gens=(0,), max_pp_workers=1, pp_auto_flush=False, rule=None, **backend):
-    survey = prepared_survey(tmp_path, monkeypatch, n_gens=n_gens)
+def read(tmp_path, monkeypatch, n_gens=(0,), max_pp_workers=1, pp_auto_flush=False, rule=None, magnitude_systems=(None, None), **backend):
+    survey = prepared_survey(tmp_path, monkeypatch, n_gens=n_gens, magnitude_systems=magnitude_systems)
     written = write_backend_output(survey, **backend)
     survey.output.read_galaxia_output(rule, max_pp_workers, pp_auto_flush)
     return survey.output, written
@@ -55,7 +55,7 @@ def test_the_stars_are_written_in_one_file_that_has_a_dataset_for_each_exported_
     output, written = read(tmp_path, monkeypatch, n_stars=5)
     h5 = read_h5(output._hdf5s[0])
     assert list(output._hdf5s) == [0]
-    assert set(h5['groups']) == {STARCATALOG_GROUP, PARENTPARTICLE_GROUP, PARTITIONING_GROUP}
+    assert set(h5['groups']) == {STARCATALOG_GROUP, PARENTPARTICLE_GROUP, PARTITIONING_GROUP, PHOTOSYSTEM_GROUP}
     stars = h5['groups'][STARCATALOG_GROUP]
     assert set(stars) == set(output.export_keys)
     for key, column in written[0][1].items():
@@ -74,6 +74,51 @@ def test_the_attributes_of_a_file_say_where_it_comes_from_and_which_partition_it
     assert h5['attrs']['Cat_partition_id'] == 0
     assert h5['attrs']['All_partition_ids'] == f"Stored under dataset {PARTITIONING_GROUP}/partition_id"
     assert h5['groups'][PARTITIONING_GROUP]['partition_id'].tolist() == [0]
+
+
+def test_the_legend_of_the_photometric_systems_has_a_row_for_each_magnitude_of_the_catalogue(tmp_path, monkeypatch):
+    output, _ = read(tmp_path, monkeypatch, n_stars=5, magnitude_systems=('Vega', 'AB'))
+    legend = read_h5(output._hdf5s[0])['groups'][PHOTOSYSTEM_GROUP]
+    assert set(legend) == {'key', 'name', 'photometric_system', 'magnitude_system'}
+    rows = list(zip(*(legend[name].astype(str).tolist() for name in ('key', 'name', 'photometric_system', 'magnitude_system'))))
+    assert rows == [('gaia__dr2_g', 'G', 'padova/GAIA__DR2', 'Vega'), ('gaia__dr2_gbp', 'Gbp', 'padova/GAIA__DR2', 'Vega'),
+                    ('gaia__dr2_grp', 'Grp', 'padova/GAIA__DR2', 'Vega')]       # the survey has the one system, GAIA__DR2
+    assert all(legend[name].dtype.kind == 'S' for name in legend)               # fixed length ASCII
+
+
+def test_the_legend_has_the_none_text_for_a_magnitude_system_that_the_isochrones_do_not_say(tmp_path, monkeypatch):
+    output, _ = read(tmp_path, monkeypatch, n_stars=5)
+    legend = read_h5(output._hdf5s[0])['groups'][PHOTOSYSTEM_GROUP]
+    assert legend['magnitude_system'].astype(str).tolist() == ['None', 'None', 'None']
+    assert output.magnitude_systems == dict.fromkeys(legend['key'].astype(str).tolist())      # which Python gives as None
+
+
+def test_every_row_of_the_legend_is_a_dataset_of_the_catalogue_and_every_magnitude_is_a_row(tmp_path, monkeypatch):
+    output, _ = read(tmp_path, monkeypatch, n_stars=5, magnitude_systems=('Vega', 'AB'))
+    h5 = read_h5(output._hdf5s[0])
+    keys = h5['groups'][PHOTOSYSTEM_GROUP]['key'].astype(str).tolist()
+    assert set(keys) <= set(h5['groups'][STARCATALOG_GROUP]) and keys == list(output.magnitude_systems)
+
+
+def test_each_dataset_of_the_legend_says_what_it_holds(tmp_path, monkeypatch):
+    output, _ = read(tmp_path, monkeypatch, n_stars=5)
+    with h5py.File(output._hdf5s[0], 'r') as f5:
+        descriptions = {name: f5[PHOTOSYSTEM_GROUP][name].attrs['description'] for name in f5[PHOTOSYSTEM_GROUP]}
+    assert set(descriptions) == {'key', 'name', 'photometric_system', 'magnitude_system'}
+    assert all(isinstance(text, str) and text for text in descriptions.values()) and "None" in descriptions['magnitude_system']
+
+
+def test_the_attribute_of_a_file_says_where_the_legend_is(tmp_path, monkeypatch):
+    output, _ = read(tmp_path, monkeypatch, n_stars=5)
+    assert read_h5(output._hdf5s[0])['attrs'][PHOTOSYSTEM_LEGEND_KEY] == f"Stored under group {PHOTOSYSTEM_GROUP}"
+
+
+def test_the_legend_is_the_same_in_the_file_of_each_partition(tmp_path, monkeypatch):
+    output, _ = read(tmp_path, monkeypatch, n_stars=6, rule=odd_or_even_px, magnitude_systems=('Vega', 'AB'))
+    legends = [read_h5(path)['groups'][PHOTOSYSTEM_GROUP] for path in output._hdf5s.values()]
+    assert len(legends) == 2
+    assert all({name: values.tolist() for name, values in legend.items()} == {name: values.tolist() for name, values in legends[0].items()}
+               for legend in legends)
 
 
 def test_the_attributes_of_a_file_have_all_the_metadata_of_the_output(tmp_path, monkeypatch):

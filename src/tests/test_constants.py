@@ -57,7 +57,9 @@ def package():
     ("STARCATALOG_GROUP", "StarCatalog"),            # the groups and the keys of the HDF5 files: whoever reads them directly...
     ("PARENTPARTICLE_GROUP", "ParentParticles"),
     ("PARTITIONING_GROUP", "Partitioning"),
+    ("PHOTOSYSTEM_GROUP", "PhotoSystems"),
     ("METADATA_HEADER_KEY", "Header"),
+    ("PHOTOSYSTEM_LEGEND_KEY", "Photometric_system_legend"),
     ("PARAMETER_METADATA_PREFIX", "SurveyParam_"),
     ("INPUT_METADATA_PREFIX", "Input_"),
     ("SURVEY_METADATA_PREFIX", "Survey_"),            # ...depends on them

@@ -41,14 +41,16 @@ def dtype_of(key, magnitudes=()):
     return np.dtype('float32' if key in SINGLE_PRECISION_KEYS or key in magnitudes else 'float64')
 
 
-def photo_system(name, mag_names):
-    return PhotoSystem(types.SimpleNamespace(category='padova', name=name, mag_names=list(mag_names)))
+def photo_system(name, mag_names, magnitude_system=None):
+    return PhotoSystem(types.SimpleNamespace(category='padova', name=name, mag_names=list(mag_names), magnitude_system=magnitude_system))
 
 
-def use_photometry(monkeypatch):
-    """The registry of the photometric systems is made of two systems that need nothing of the installation."""
+def use_photometry(monkeypatch, magnitude_systems=(None, None)):
+    """The registry of the photometric systems is made of two systems that need nothing of the installation (their magnitude
+    systems are those that are given, for GAIA__DR2 and LSST: neither says it by default)."""
+    gaia, lsst = magnitude_systems
     monkeypatch.setattr(photometry, 'available_photo_systems', nested_dict(
-        {'padova': {'GAIA__DR2': photo_system('GAIA__DR2', ['G', 'Gbp', 'Grp']), 'LSST': photo_system('LSST', ['u', 'g'])}}))
+        {'padova': {'GAIA__DR2': photo_system('GAIA__DR2', ['G', 'Gbp', 'Grp'], gaia), 'LSST': photo_system('LSST', ['u', 'g'], lsst)}}))
 
 
 def particles(**extra):
@@ -65,9 +67,10 @@ def kernels():
     return np.array([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]])
 
 
-def prepared_survey(tmp_path, monkeypatch, n_gens=(0,), photo_sys='padova/GAIA__DR2', input_particles=None, **input_kwargs):
+def prepared_survey(tmp_path, monkeypatch, n_gens=(0,), photo_sys='padova/GAIA__DR2', input_particles=None,
+                    magnitude_systems=(None, None), **input_kwargs):
     """A survey that is prepared: it has its parameters and its Output, that has nothing to read yet."""
-    use_photometry(monkeypatch)
+    use_photometry(monkeypatch, magnitude_systems)
     patch_nbody1(monkeypatch, tmp_path)
     (tmp_path / 'in').mkdir()
     (tmp_path / 'out').mkdir()
