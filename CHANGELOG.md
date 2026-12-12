@@ -261,6 +261,15 @@ prepared with.
   (the initial mass sampler), the phase-space sampling, the isochrone interpolation and the post-synthesis CMD filter, with the
   numbers and the equations that it uses. Tests check what it says against the source of the backend and the defaults of the
   package.
+- Two figures of the files of the output, with the script that draws them in the style of py-ananke,
+  `docs/make_output_figures.py`: `output_files.svg` (from the files that the stellar population synthesis writes for each
+  generation to the HDF5 file of each partition, and what one of those files holds: its attributes and its four groups) and
+  `output_chain.svg` (the three boxes at the top of the first, developed with a toy example of three generations: the synthesis
+  makes them in processes of its own, all at once; the catalogue assembly partitions the stars, writes the files and runs the
+  pipelines in tasks that the workers share; each file takes the generations in turn). Tests check that the figures are what the
+  script draws, that the first has the groups, the datasets of the legend and the attributes that the code writes, and that the
+  second says what the code does (the tasks, the pools and the threads, the generation that a file starts with, the order of the
+  stars once partitioned).
 - A test checks that the README says what the code has for the version of vaex that is pinned, the bound of pandas that stops
   the supported Pythons, and where the installation puts the backend.
 - The OpenSSF Best Practices badge, shown in the README. The entry is in progress: the passing level is not reached yet.

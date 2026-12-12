@@ -1,0 +1,210 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 524" role="img" aria-labelledby="title desc">
+<title id="title">What the chain of three steps does, with a toy example</title>
+<desc id="desc">A toy example of the three boxes at the top of the previous figure. The stellar population synthesis makes the stars of each of 3 generations, in a process for each, all started at once. The catalogue assembly then partitions the stars, with a task for each generation file, writes a file for each partition, with a task for each of them, and runs the pipelines one after the other, with a task for each partition in each, where at most max_pp_workers tasks run at a time, in processes that update the files or in threads on the data in memory. What comes out is one file for each partition, with the stars of the generations in turn, starting with another generation for each file.</desc>
+<style>
+text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.th{font-size:14px;font-weight:500}
+.ts{font-size:12px}
+.ann{paint-order:stroke;stroke-width:3px;stroke-linejoin:round}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+.axis{stroke-width:0.5}
+.edge{stroke-width:0.5;stroke-dasharray:3 3}
+.dot{stroke-width:1}
+.arr{stroke-width:1.5;fill:none;marker-end:url(#arrow)}
+.dash{stroke-width:1;stroke-dasharray:4 3;fill:none;marker-end:url(#arrow)}
+.knob rect{stroke-dasharray:4 3}
+.sw-knob{stroke-dasharray:4 3}
+.out{fill-opacity:0.12}
+.hull{fill-opacity:0.08}
+.tri{stroke-width:0.8;fill:none}
+.ring{stroke-width:0.8;stroke-dasharray:4 3;fill:none}
+.ray{stroke-width:1.2;stroke-dasharray:5 3;fill:none}
+.ghost{stroke-width:1}
+.observer{stroke-width:1}
+.fin{fill:none;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.thin{fill:none;stroke-width:1.2;stroke-linejoin:round}
+.query{fill:none;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+.bg{fill:#ffffff;stroke:#d3d1c7}
+.th{fill:#1a1a1a}
+.ts{fill:#666666}
+.ann{stroke:#ffffff}
+.axis{stroke:#c2c2c2}
+.edge{stroke:#666666}
+.gray rect{fill:#F1EFE8;stroke:#5F5E5A}
+.gray .th{fill:#444441}
+.gray .ts{fill:#5F5E5A}
+.purple rect{fill:#EEEDFE;stroke:#534AB7}
+.purple .th{fill:#3C3489}
+.purple .ts{fill:#534AB7}
+.knob rect{fill:#ffffff;stroke:#5F5E5A}
+.knob .th{fill:#1a1a1a}
+.knob .ts{fill:#666666}
+.arr{stroke:#5F5E5A}
+.dash{stroke:#5F5E5A}
+#arrow path{stroke:#5F5E5A}
+.sw-gray{fill:#F1EFE8;stroke:#5F5E5A}
+.sw-purple{fill:#EEEDFE;stroke:#534AB7}
+.sw-knob{fill:#ffffff;stroke:#5F5E5A}
+.out{fill:#666666;stroke:none}
+.hull{fill:#666666;stroke:none}
+.dot{fill:#ffffff;stroke:#1a1a1a}
+.query{stroke:#1a1a1a}
+.tri{stroke:#666666}
+.ring{stroke:#666666}
+.ray{stroke:#1a1a1a}
+.ghost{fill:none;stroke:#666666}
+.observer{fill:#1a1a1a;stroke:#ffffff}
+.b0{stroke:#257de0}
+.b1{stroke:#f47230}
+.b2{stroke:#00b894}
+.b3{stroke:#f2a600}
+.b4{stroke:#ee7fac}
+.b5{stroke:#6a4ce2}
+.s0{fill:#257de0;stroke:#257de0}
+.s1{fill:#f47230;stroke:#f47230}
+.s2{fill:#00b894;stroke:#00b894}
+.s3{fill:#f2a600;stroke:#f2a600}
+.s4{fill:#ee7fac;stroke:#ee7fac}
+.s5{fill:#6a4ce2;stroke:#6a4ce2}
+@media (prefers-color-scheme:dark){
+.bg{fill:#0d1117;stroke:#30363d}
+.th{fill:#efefef}
+.ts{fill:#9c9c9c}
+.ann{stroke:#0d1117}
+.axis{stroke:#474747}
+.edge{stroke:#9c9c9c}
+.gray rect{fill:#444441;stroke:#B4B2A9}
+.gray .th{fill:#D3D1C7}
+.gray .ts{fill:#B4B2A9}
+.purple rect{fill:#3C3489;stroke:#AFA9EC}
+.purple .th{fill:#CECBF6}
+.purple .ts{fill:#AFA9EC}
+.knob rect{fill:#0d1117;stroke:#B4B2A9}
+.knob .th{fill:#efefef}
+.knob .ts{fill:#9c9c9c}
+.arr{stroke:#B4B2A9}
+.dash{stroke:#B4B2A9}
+#arrow path{stroke:#B4B2A9}
+.sw-gray{fill:#444441;stroke:#B4B2A9}
+.sw-purple{fill:#3C3489;stroke:#AFA9EC}
+.sw-knob{fill:#0d1117;stroke:#B4B2A9}
+.out{fill:#9c9c9c;stroke:none}
+.hull{fill:#9c9c9c;stroke:none}
+.dot{fill:#0d1117;stroke:#efefef}
+.query{stroke:#efefef}
+.tri{stroke:#9c9c9c}
+.ring{stroke:#9c9c9c}
+.ray{stroke:#efefef}
+.ghost{fill:none;stroke:#9c9c9c}
+.observer{fill:#efefef;stroke:#0d1117}
+.b0{stroke:#338ced}
+.b1{stroke:#e76624}
+.b2{stroke:#00a888}
+.b3{stroke:#d28e05}
+.b4{stroke:#e24d8b}
+.b5{stroke:#9887ef}
+.s0{fill:#338ced;stroke:#338ced}
+.s1{fill:#e76624;stroke:#e76624}
+.s2{fill:#00a888;stroke:#00a888}
+.s3{fill:#d28e05;stroke:#d28e05}
+.s4{fill:#e24d8b;stroke:#e24d8b}
+.s5{fill:#9887ef;stroke:#9887ef}
+}
+.mt{font-family:"STIX Two Math","Cambria Math","Latin Modern Math","Times New Roman",Times,serif}
+.mi{font-style:italic}
+.sign{font-size:30px}
+.stp .th{font-size:13px}
+.frame{fill:none;stroke-width:1.5;stroke-dasharray:1.5 4.5;stroke-linecap:round}
+.win{fill-opacity:0.2;stroke-width:0.5}
+.pale{fill-opacity:0.08;stroke-width:0.5}
+.teal rect{fill:#E1F5EE;stroke:#0F6E56}
+.teal .th{fill:#085041}
+.teal .ts{fill:#0F6E56}
+.sw-teal{fill:#E1F5EE;stroke:#0F6E56}
+.amber rect{fill:#FAEEDA;stroke:#BA7517}
+.amber .th{fill:#633806}
+.amber .ts{fill:#BA7517}
+.sw-amber{fill:#FAEEDA;stroke:#BA7517}
+.pink rect{fill:#FBEAF0;stroke:#993556}
+.pink .th{fill:#72243E}
+.pink .ts{fill:#993556}
+.sw-pink{fill:#FBEAF0;stroke:#993556}
+.frame{stroke:#534AB7}
+.frame-title{fill:#3C3489}
+@media (prefers-color-scheme:dark){
+.teal rect{fill:#085041;stroke:#5DCAA5}
+.teal .th{fill:#9FE1CB}
+.teal .ts{fill:#5DCAA5}
+.sw-teal{fill:#085041;stroke:#5DCAA5}
+.amber rect{fill:#633806;stroke:#EF9F27}
+.amber .th{fill:#FAC775}
+.amber .ts{fill:#EF9F27}
+.sw-amber{fill:#633806;stroke:#EF9F27}
+.pink rect{fill:#72243E;stroke:#ED93B1}
+.pink .th{fill:#F4C0D1}
+.pink .ts{fill:#ED93B1}
+.sw-pink{fill:#72243E;stroke:#ED93B1}
+.frame{stroke:#AFA9EC}
+.frame-title{fill:#CECBF6}
+}
+.o{fill:none;stroke-width:1.2}
+.gone{fill:none;stroke-width:1.2;stroke-dasharray:2 2}
+.chip{fill-opacity:0.3}
+.blk{fill-opacity:0.35}
+.frame.f-gray{stroke:#5F5E5A}
+.t-gray{fill:#444441}
+.frame.f-purple{stroke:#534AB7}
+.t-purple{fill:#3C3489}
+.frame.f-teal{stroke:#0F6E56}
+.t-teal{fill:#085041}
+.stp rect.s0{fill:#257de0;stroke:#257de0}
+.stp rect.s1{fill:#f47230;stroke:#f47230}
+.stp rect.s4{fill:#ee7fac;stroke:#ee7fac}
+.gone{stroke:#666666}
+@media (prefers-color-scheme:dark){
+.frame.f-gray{stroke:#B4B2A9}
+.t-gray{fill:#D3D1C7}
+.frame.f-purple{stroke:#AFA9EC}
+.t-purple{fill:#CECBF6}
+.frame.f-teal{stroke:#5DCAA5}
+.t-teal{fill:#9FE1CB}
+.stp rect.s0{fill:#338ced;stroke:#338ced}
+.stp rect.s1{fill:#e76624;stroke:#e76624}
+.stp rect.s4{fill:#e24d8b;stroke:#e24d8b}
+.gone{stroke:#9c9c9c}
+}
+</style>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M2 1L8 5L2 9" fill="none" stroke="#5F5E5A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect class="bg" x="0.5" y="0.5" width="679" height="523" rx="10"/>
+<rect class="frame f-gray" x="4" y="4" width="672" height="108" rx="12"/><text class="th frame-title t-gray" x="668" y="21" text-anchor="end">Stellar population synthesis: a process for each generation, all at once</text>
+<g class="gray stp"><rect x="14" y="34" width="100" height="64" rx="8" stroke-width="0.5"/><text class="th" x="64.0" y="53" text-anchor="middle">generation 0</text><circle class="dot" cx="27.0" cy="72" r="4"/><circle class="dot" cx="37.5" cy="72" r="4"/><circle class="dot" cx="48.0" cy="72" r="4"/><circle class="dot" cx="58.5" cy="72" r="4"/><circle class="dot" cx="69.0" cy="72" r="4"/><circle class="dot" cx="79.5" cy="72" r="4"/><circle class="dot" cx="90.0" cy="72" r="4"/><circle class="dot" cx="100.5" cy="72" r="4"/><text class="ts" x="64.0" y="90" text-anchor="middle">8 stars</text></g>
+<g class="gray stp"><rect x="122" y="34" width="100" height="64" rx="8" stroke-width="0.5"/><text class="th" x="172.0" y="53" text-anchor="middle">generation 1</text><circle class="dot" cx="135.0" cy="72" r="4"/><circle class="dot" cx="145.5" cy="72" r="4"/><circle class="dot" cx="156.0" cy="72" r="4"/><circle class="dot" cx="166.5" cy="72" r="4"/><circle class="dot" cx="177.0" cy="72" r="4"/><circle class="dot" cx="187.5" cy="72" r="4"/><circle class="dot" cx="198.0" cy="72" r="4"/><circle class="dot" cx="208.5" cy="72" r="4"/><text class="ts" x="172.0" y="90" text-anchor="middle">8 stars</text></g>
+<g class="gray stp"><rect x="230" y="34" width="100" height="64" rx="8" stroke-width="0.5"/><text class="th" x="280.0" y="53" text-anchor="middle">generation 2</text><circle class="dot" cx="243.0" cy="72" r="4"/><circle class="dot" cx="253.5" cy="72" r="4"/><circle class="dot" cx="264.0" cy="72" r="4"/><circle class="dot" cx="274.5" cy="72" r="4"/><circle class="dot" cx="285.0" cy="72" r="4"/><circle class="dot" cx="295.5" cy="72" r="4"/><circle class="dot" cx="306.0" cy="72" r="4"/><circle class="dot" cx="316.5" cy="72" r="4"/><text class="ts" x="280.0" y="90" text-anchor="middle">8 stars</text></g>
+<text class="ts" x="352" y="48" text-anchor="start"><tspan class="m">n_gens</tspan> = 3: a process for each generation,</text>
+<text class="ts" x="352" y="63" text-anchor="start">all started at once, each with a third of</text>
+<text class="ts" x="352" y="78" text-anchor="start"><tspan class="m">sampling_factor</tspan>. A further photometric system</text>
+<text class="ts" x="352" y="93" text-anchor="start">adds a process for each file, also all at once.</text>
+<path class="arr" d="M340 114V130"/>
+<rect class="frame f-purple" x="4" y="132" width="672" height="232" rx="12"/><text class="th frame-title t-purple" x="668" y="149" text-anchor="end">Catalogue assembly: at most max_pp_workers tasks at a time</text>
+<line class="arr" x1="219" y1="220.0" x2="235" y2="220.0"/>
+<line class="arr" x1="443" y1="220.0" x2="459" y2="220.0"/>
+<g class="purple stp"><rect x="14" y="162" width="202" height="116" rx="8" stroke-width="0.5"/><text class="th" x="115.0" y="181" text-anchor="middle">1  Partition the stars</text><text class="ts" x="24" y="197" text-anchor="start">only with <tspan class="m">partitioning_rule</tspan></text><text class="ts" x="24" y="212" text-anchor="start">a task for each generation file</text><text class="ts" x="26" y="232" text-anchor="start">g0</text><circle class="gone" cx="54" cy="228" r="4"/><circle class="s0" cx="73" cy="228" r="4.5" stroke-width="0.5"/><circle class="s0" cx="92" cy="228" r="4.5" stroke-width="0.5"/><circle class="s0" cx="111" cy="228" r="4.5" stroke-width="0.5"/><circle class="s1" cx="130" cy="228" r="4.5" stroke-width="0.5"/><circle class="s1" cx="149" cy="228" r="4.5" stroke-width="0.5"/><circle class="s4" cx="168" cy="228" r="4.5" stroke-width="0.5"/><circle class="s4" cx="187" cy="228" r="4.5" stroke-width="0.5"/><text class="ts" x="26" y="249" text-anchor="start">g1</text><circle class="gone" cx="54" cy="245" r="4"/><circle class="s0" cx="73" cy="245" r="4.5" stroke-width="0.5"/><circle class="s0" cx="92" cy="245" r="4.5" stroke-width="0.5"/><circle class="s1" cx="111" cy="245" r="4.5" stroke-width="0.5"/><circle class="s4" cx="130" cy="245" r="4.5" stroke-width="0.5"/><circle class="s4" cx="149" cy="245" r="4.5" stroke-width="0.5"/><circle class="s4" cx="168" cy="245" r="4.5" stroke-width="0.5"/><circle class="s4" cx="187" cy="245" r="4.5" stroke-width="0.5"/><text class="ts" x="26" y="266" text-anchor="start">g2</text><circle class="gone" cx="54" cy="262" r="4"/><circle class="s0" cx="73" cy="262" r="4.5" stroke-width="0.5"/><circle class="s0" cx="92" cy="262" r="4.5" stroke-width="0.5"/><circle class="s0" cx="111" cy="262" r="4.5" stroke-width="0.5"/><circle class="s1" cx="130" cy="262" r="4.5" stroke-width="0.5"/><circle class="s1" cx="149" cy="262" r="4.5" stroke-width="0.5"/><circle class="s1" cx="168" cy="262" r="4.5" stroke-width="0.5"/><circle class="s4" cx="187" cy="262" r="4.5" stroke-width="0.5"/></g>
+<g class="purple stp"><rect x="238" y="162" width="202" height="116" rx="8" stroke-width="0.5"/><text class="th" x="339.0" y="181" text-anchor="middle">2  Write the files</text><text class="ts" x="248" y="197" text-anchor="start">a task for each partition,</text><text class="ts" x="248" y="212" text-anchor="start">a different generation first</text><rect class="s0 chip" x="254.0" y="228" width="50" height="15" rx="4" stroke-width="0.5"/><text class="ts" x="279.0" y="239.5" text-anchor="middle">file 0</text><rect class="s1 chip" x="314.0" y="228" width="50" height="15" rx="4" stroke-width="0.5"/><text class="ts" x="339.0" y="239.5" text-anchor="middle">file 1</text><rect class="s4 chip" x="374.0" y="228" width="50" height="15" rx="4" stroke-width="0.5"/><text class="ts" x="399.0" y="239.5" text-anchor="middle">file 2</text></g>
+<g class="purple stp"><rect x="462" y="162" width="202" height="116" rx="8" stroke-width="0.5"/><text class="th" x="563.0" y="181" text-anchor="middle">3  Post-process</text><text class="ts" x="472" y="197" text-anchor="start">the pipelines, one after the other,</text><text class="ts" x="472" y="212" text-anchor="start">a task for each partition in each</text><text class="ts" x="474" y="233.5" text-anchor="start">Galactic</text><rect class="s0 chip" x="544" y="222" width="34" height="15" rx="4" stroke-width="0.5"/><text class="ts" x="561.0" y="233.5" text-anchor="middle">0</text><rect class="s1 chip" x="584" y="222" width="34" height="15" rx="4" stroke-width="0.5"/><text class="ts" x="601.0" y="233.5" text-anchor="middle">1</text><rect class="s4 chip" x="624" y="222" width="34" height="15" rx="4" stroke-width="0.5"/><text class="ts" x="641.0" y="233.5" text-anchor="middle">2</text><text class="ts" x="474" y="250.5" text-anchor="start">ICRS</text><rect class="s0 chip" x="544" y="239" width="34" height="15" rx="4" stroke-width="0.5"/><text class="ts" x="561.0" y="250.5" text-anchor="middle">0</text><rect class="s1 chip" x="584" y="239" width="34" height="15" rx="4" stroke-width="0.5"/><text class="ts" x="601.0" y="250.5" text-anchor="middle">1</text><rect class="s4 chip" x="624" y="239" width="34" height="15" rx="4" stroke-width="0.5"/><text class="ts" x="641.0" y="250.5" text-anchor="middle">2</text><text class="ts" x="474" y="267.5" text-anchor="start">last</text><rect class="s0 chip" x="544" y="256" width="34" height="15" rx="4" stroke-width="0.5"/><text class="ts" x="561.0" y="267.5" text-anchor="middle">0</text><rect class="s1 chip" x="584" y="256" width="34" height="15" rx="4" stroke-width="0.5"/><text class="ts" x="601.0" y="267.5" text-anchor="middle">1</text><rect class="s4 chip" x="624" y="256" width="34" height="15" rx="4" stroke-width="0.5"/><text class="ts" x="641.0" y="267.5" text-anchor="middle">2</text></g>
+<g class="knob"><rect x="14" y="286" width="318" height="52" rx="8" stroke-width="0.5"/><text class="th m" x="173" y="304" text-anchor="middle">pp_auto_flush = True (default)</text><text class="ts" x="173" y="318" text-anchor="middle">Step 3 in worker processes, that open the file of</text><text class="ts" x="173" y="331" text-anchor="middle">a partition and update it as the pipeline goes</text></g>
+<g class="knob"><rect x="348" y="286" width="318" height="52" rx="8" stroke-width="0.5"/><text class="th m" x="507" y="304" text-anchor="middle">pp_auto_flush = False</text><text class="ts" x="507" y="318" text-anchor="middle">Step 3 in threads, on the partitions in memory;</text><text class="ts" x="507" y="331" text-anchor="middle">the files are written after each pipeline</text></g>
+<text class="ts" x="340" y="355" text-anchor="middle">Last, in the main process and one partition after the other, the parent particles are written.</text>
+<path class="arr" d="M340 366V382"/>
+<rect class="frame f-teal" x="4" y="384" width="672" height="106" rx="12"/><text class="th frame-title t-teal" x="668" y="401" text-anchor="end">One HDF5 file per partition, and the catalogue is all of them</text>
+<g class="teal stp"><rect x="14" y="414" width="212" height="68" rx="8" stroke-width="0.5"/><text class="th" x="120.0" y="433" text-anchor="middle">file of partition 0</text><rect class="s0 blk" x="28" y="444" width="69" height="22" stroke-width="0.5"/><text class="ts" x="62.5" y="459" text-anchor="middle">g0</text><rect class="s0 blk" x="97" y="444" width="46" height="22" stroke-width="0.5"/><text class="ts" x="120.0" y="459" text-anchor="middle">g1</text><rect class="s0 blk" x="143" y="444" width="69" height="22" stroke-width="0.5"/><text class="ts" x="177.5" y="459" text-anchor="middle">g2</text></g>
+<g class="teal stp"><rect x="234" y="414" width="212" height="68" rx="8" stroke-width="0.5"/><text class="th" x="340.0" y="433" text-anchor="middle">file of partition 1</text><rect class="s1 blk" x="248" y="444" width="23" height="22" stroke-width="0.5"/><text class="ts" x="259.5" y="459" text-anchor="middle">g1</text><rect class="s1 blk" x="271" y="444" width="69" height="22" stroke-width="0.5"/><text class="ts" x="305.5" y="459" text-anchor="middle">g2</text><rect class="s1 blk" x="340" y="444" width="46" height="22" stroke-width="0.5"/><text class="ts" x="363.0" y="459" text-anchor="middle">g0</text></g>
+<g class="teal stp"><rect x="454" y="414" width="212" height="68" rx="8" stroke-width="0.5"/><text class="th" x="560.0" y="433" text-anchor="middle">file of partition 2</text><rect class="s4 blk" x="468" y="444" width="23" height="22" stroke-width="0.5"/><text class="ts" x="479.5" y="459" text-anchor="middle">g2</text><rect class="s4 blk" x="491" y="444" width="46" height="22" stroke-width="0.5"/><text class="ts" x="514.0" y="459" text-anchor="middle">g0</text><rect class="s4 blk" x="537" y="444" width="92" height="22" stroke-width="0.5"/><text class="ts" x="583.0" y="459" text-anchor="middle">g1</text></g>
+<circle class="s0" cx="21" cy="507" r="5" stroke-width="0.5"/>
+<text class="ts" x="32" y="511" text-anchor="start">partition 0</text>
+<circle class="s1" cx="129" cy="507" r="5" stroke-width="0.5"/>
+<text class="ts" x="140" y="511" text-anchor="start">partition 1</text>
+<circle class="s4" cx="237" cy="507" r="5" stroke-width="0.5"/>
+<text class="ts" x="248" y="511" text-anchor="start">partition 2</text>
+<circle class="gone" cx="345" cy="507" r="5"/>
+<text class="ts" x="356" y="511" text-anchor="start">left out: its partition is negative</text>
+</svg>

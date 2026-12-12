@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 418" role="img" aria-labelledby="title desc">
+<title id="title">From the stellar population synthesis to the files of a run</title>
+<desc id="desc">The stellar population synthesis writes one file for each generation, with the stars as arrays, the log of the run and what the isochrones say. The catalogue assembly gives each star its partition, adds the sky coordinates, the parallax and the proper motions, and writes one HDF5 file for each partition, with the stars of all the generations in it. One of those files has four groups, StarCatalog, PhotoSystems, Partitioning and ParentParticles, and attributes. The attribute that is the legend of the photometric systems says where the group PhotoSystems is, the attribute that is the list of all the partitions says where the group Partitioning is, and the dataset key of PhotoSystems says which columns of StarCatalog are magnitudes.</desc>
+<style>
+text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.th{font-size:14px;font-weight:500}
+.ts{font-size:12px}
+.ann{paint-order:stroke;stroke-width:3px;stroke-linejoin:round}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+.axis{stroke-width:0.5}
+.edge{stroke-width:0.5;stroke-dasharray:3 3}
+.dot{stroke-width:1}
+.arr{stroke-width:1.5;fill:none;marker-end:url(#arrow)}
+.dash{stroke-width:1;stroke-dasharray:4 3;fill:none;marker-end:url(#arrow)}
+.knob rect{stroke-dasharray:4 3}
+.sw-knob{stroke-dasharray:4 3}
+.out{fill-opacity:0.12}
+.hull{fill-opacity:0.08}
+.tri{stroke-width:0.8;fill:none}
+.ring{stroke-width:0.8;stroke-dasharray:4 3;fill:none}
+.ray{stroke-width:1.2;stroke-dasharray:5 3;fill:none}
+.ghost{stroke-width:1}
+.observer{stroke-width:1}
+.fin{fill:none;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.thin{fill:none;stroke-width:1.2;stroke-linejoin:round}
+.query{fill:none;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+.bg{fill:#ffffff;stroke:#d3d1c7}
+.th{fill:#1a1a1a}
+.ts{fill:#666666}
+.ann{stroke:#ffffff}
+.axis{stroke:#c2c2c2}
+.edge{stroke:#666666}
+.gray rect{fill:#F1EFE8;stroke:#5F5E5A}
+.gray .th{fill:#444441}
+.gray .ts{fill:#5F5E5A}
+.purple rect{fill:#EEEDFE;stroke:#534AB7}
+.purple .th{fill:#3C3489}
+.purple .ts{fill:#534AB7}
+.knob rect{fill:#ffffff;stroke:#5F5E5A}
+.knob .th{fill:#1a1a1a}
+.knob .ts{fill:#666666}
+.arr{stroke:#5F5E5A}
+.dash{stroke:#5F5E5A}
+#arrow path{stroke:#5F5E5A}
+.sw-gray{fill:#F1EFE8;stroke:#5F5E5A}
+.sw-purple{fill:#EEEDFE;stroke:#534AB7}
+.sw-knob{fill:#ffffff;stroke:#5F5E5A}
+.out{fill:#666666;stroke:none}
+.hull{fill:#666666;stroke:none}
+.dot{fill:#ffffff;stroke:#1a1a1a}
+.query{stroke:#1a1a1a}
+.tri{stroke:#666666}
+.ring{stroke:#666666}
+.ray{stroke:#1a1a1a}
+.ghost{fill:none;stroke:#666666}
+.observer{fill:#1a1a1a;stroke:#ffffff}
+.b0{stroke:#257de0}
+.b1{stroke:#f47230}
+.b2{stroke:#00b894}
+.b3{stroke:#f2a600}
+.b4{stroke:#ee7fac}
+.b5{stroke:#6a4ce2}
+.s0{fill:#257de0;stroke:#257de0}
+.s1{fill:#f47230;stroke:#f47230}
+.s2{fill:#00b894;stroke:#00b894}
+.s3{fill:#f2a600;stroke:#f2a600}
+.s4{fill:#ee7fac;stroke:#ee7fac}
+.s5{fill:#6a4ce2;stroke:#6a4ce2}
+@media (prefers-color-scheme:dark){
+.bg{fill:#0d1117;stroke:#30363d}
+.th{fill:#efefef}
+.ts{fill:#9c9c9c}
+.ann{stroke:#0d1117}
+.axis{stroke:#474747}
+.edge{stroke:#9c9c9c}
+.gray rect{fill:#444441;stroke:#B4B2A9}
+.gray .th{fill:#D3D1C7}
+.gray .ts{fill:#B4B2A9}
+.purple rect{fill:#3C3489;stroke:#AFA9EC}
+.purple .th{fill:#CECBF6}
+.purple .ts{fill:#AFA9EC}
+.knob rect{fill:#0d1117;stroke:#B4B2A9}
+.knob .th{fill:#efefef}
+.knob .ts{fill:#9c9c9c}
+.arr{stroke:#B4B2A9}
+.dash{stroke:#B4B2A9}
+#arrow path{stroke:#B4B2A9}
+.sw-gray{fill:#444441;stroke:#B4B2A9}
+.sw-purple{fill:#3C3489;stroke:#AFA9EC}
+.sw-knob{fill:#0d1117;stroke:#B4B2A9}
+.out{fill:#9c9c9c;stroke:none}
+.hull{fill:#9c9c9c;stroke:none}
+.dot{fill:#0d1117;stroke:#efefef}
+.query{stroke:#efefef}
+.tri{stroke:#9c9c9c}
+.ring{stroke:#9c9c9c}
+.ray{stroke:#efefef}
+.ghost{fill:none;stroke:#9c9c9c}
+.observer{fill:#efefef;stroke:#0d1117}
+.b0{stroke:#338ced}
+.b1{stroke:#e76624}
+.b2{stroke:#00a888}
+.b3{stroke:#d28e05}
+.b4{stroke:#e24d8b}
+.b5{stroke:#9887ef}
+.s0{fill:#338ced;stroke:#338ced}
+.s1{fill:#e76624;stroke:#e76624}
+.s2{fill:#00a888;stroke:#00a888}
+.s3{fill:#d28e05;stroke:#d28e05}
+.s4{fill:#e24d8b;stroke:#e24d8b}
+.s5{fill:#9887ef;stroke:#9887ef}
+}
+.mt{font-family:"STIX Two Math","Cambria Math","Latin Modern Math","Times New Roman",Times,serif}
+.mi{font-style:italic}
+.sign{font-size:30px}
+.stp .th{font-size:13px}
+.frame{fill:none;stroke-width:1.5;stroke-dasharray:1.5 4.5;stroke-linecap:round}
+.win{fill-opacity:0.2;stroke-width:0.5}
+.pale{fill-opacity:0.08;stroke-width:0.5}
+.teal rect{fill:#E1F5EE;stroke:#0F6E56}
+.teal .th{fill:#085041}
+.teal .ts{fill:#0F6E56}
+.sw-teal{fill:#E1F5EE;stroke:#0F6E56}
+.amber rect{fill:#FAEEDA;stroke:#BA7517}
+.amber .th{fill:#633806}
+.amber .ts{fill:#BA7517}
+.sw-amber{fill:#FAEEDA;stroke:#BA7517}
+.pink rect{fill:#FBEAF0;stroke:#993556}
+.pink .th{fill:#72243E}
+.pink .ts{fill:#993556}
+.sw-pink{fill:#FBEAF0;stroke:#993556}
+.frame{stroke:#534AB7}
+.frame-title{fill:#3C3489}
+@media (prefers-color-scheme:dark){
+.teal rect{fill:#085041;stroke:#5DCAA5}
+.teal .th{fill:#9FE1CB}
+.teal .ts{fill:#5DCAA5}
+.sw-teal{fill:#085041;stroke:#5DCAA5}
+.amber rect{fill:#633806;stroke:#EF9F27}
+.amber .th{fill:#FAC775}
+.amber .ts{fill:#EF9F27}
+.sw-amber{fill:#633806;stroke:#EF9F27}
+.pink rect{fill:#72243E;stroke:#ED93B1}
+.pink .th{fill:#F4C0D1}
+.pink .ts{fill:#ED93B1}
+.sw-pink{fill:#72243E;stroke:#ED93B1}
+.frame{stroke:#AFA9EC}
+.frame-title{fill:#CECBF6}
+}
+.o{fill:none;stroke-width:1.2}
+</style>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M2 1L8 5L2 9" fill="none" stroke="#5F5E5A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect class="bg" x="0.5" y="0.5" width="679" height="417" rx="10"/>
+<g class="gray stp"><rect x="10.0" y="8" width="204.0" height="62" rx="8" stroke-width="0.5"/><text class="th" x="112.0" y="27" text-anchor="middle" xml:space="preserve">Stellar population synthesis</text><text class="ts" x="112.0" y="42" text-anchor="middle" xml:space="preserve">a file for each generation:</text><text class="ts" x="112.0" y="57" text-anchor="middle" xml:space="preserve">stars, log, isochrone details</text></g>
+<g class="purple stp"><rect x="238.0" y="8" width="204.0" height="62" rx="8" stroke-width="0.5"/><text class="th" x="340.0" y="27" text-anchor="middle" xml:space="preserve">Catalogue assembly</text><text class="ts" x="340.0" y="42" text-anchor="middle" xml:space="preserve">partitions the stars, adds</text><text class="ts" x="340.0" y="57" text-anchor="middle" xml:space="preserve">the sky coordinates, writes</text></g>
+<line class="arr" x1="217.0" y1="39.0" x2="235.0" y2="39.0"/>
+<g class="teal stp"><rect x="466.0" y="8" width="204.0" height="62" rx="8" stroke-width="0.5"/><text class="th" x="568.0" y="27" text-anchor="middle" xml:space="preserve">One HDF5 file per partition</text><text class="ts" x="568.0" y="42" text-anchor="middle" xml:space="preserve">with the stars of every</text><text class="ts" x="568.0" y="57" text-anchor="middle" xml:space="preserve">generation, and what is below</text></g>
+<line class="arr" x1="445.0" y1="39.0" x2="463.0" y2="39.0"/>
+<path class="arr" d="M568.0 72V90"/>
+<rect class="frame" x="4" y="92" width="672" height="286" rx="12"/>
+<text class="th frame-title" x="668" y="109" text-anchor="end">One of those files</text>
+<g class="knob"><rect x="12" y="120" width="656" height="66" rx="8" stroke-width="0.5"/><text class="th" x="340.0" y="139" text-anchor="middle">Attributes of the file</text><text class="ts m" x="340.0" y="156" text-anchor="middle">Header  Cat_partition_id  All_partition_ids  Photometric_system_legend</text><text class="ts m" x="340.0" y="171" text-anchor="middle">Photometric_system_legend_source  Galaxia_ebf_output_logs  SurveyParam_*  Input_*  Survey_*</text></g>
+<g class="teal"><rect x="12" y="220" width="206" height="146" rx="8" stroke-width="0.5"/><text class="th m" x="115.0" y="239" text-anchor="middle" xml:space="preserve">StarCatalog</text><text class="ts" x="115.0" y="254" text-anchor="middle" xml:space="preserve">a row for each star:</text><text class="ts" x="115.0" y="269" text-anchor="middle" xml:space="preserve">position, velocity, distance</text><text class="ts" x="115.0" y="284" text-anchor="middle" xml:space="preserve">age, metallicity, masses</text><text class="ts" x="115.0" y="299" text-anchor="middle" xml:space="preserve">gravity, temperature, luminosity</text><text class="ts" x="115.0" y="314" text-anchor="middle" xml:space="preserve">magnitudes, one for each band</text><text class="ts" x="115.0" y="329" text-anchor="middle" xml:space="preserve">sky coordinates, parallax,</text><text class="ts" x="115.0" y="344" text-anchor="middle" xml:space="preserve">proper motions, indices</text></g>
+<g class="teal"><rect x="246" y="220" width="158" height="146" rx="8" stroke-width="0.5"/><text class="th m" x="325.0" y="239" text-anchor="middle" xml:space="preserve">PhotoSystems</text><text class="ts" x="325.0" y="254" text-anchor="middle" xml:space="preserve">a row for each magnitude:</text><text class="ts m" x="325.0" y="269" text-anchor="middle" xml:space="preserve">key</text><text class="ts m" x="325.0" y="284" text-anchor="middle" xml:space="preserve">name</text><text class="ts m" x="325.0" y="299" text-anchor="middle" xml:space="preserve">photometric_system</text><text class="ts m" x="325.0" y="314" text-anchor="middle" xml:space="preserve">magnitude_system</text><text class="ts m" x="325.0" y="329" text-anchor="middle" xml:space="preserve">offset_to_vega</text><text class="ts m" x="325.0" y="344" text-anchor="middle" xml:space="preserve">offset_to_ab</text><text class="ts m" x="325.0" y="359" text-anchor="middle" xml:space="preserve">effective_wavelength</text></g>
+<g class="teal"><rect x="412" y="220" width="108" height="146" rx="8" stroke-width="0.5"/><text class="th m" x="466.0" y="239" text-anchor="middle" xml:space="preserve">Partitioning</text><text class="ts" x="466.0" y="254" text-anchor="middle" xml:space="preserve">the numbers of</text><text class="ts" x="466.0" y="269" text-anchor="middle" xml:space="preserve">all the partitions:</text><text class="ts m" x="466.0" y="284" text-anchor="middle" xml:space="preserve">partition_id</text></g>
+<g class="teal"><rect x="528" y="220" width="140" height="146" rx="8" stroke-width="0.5"/><text class="th m" x="598.0" y="239" text-anchor="middle" xml:space="preserve">ParentParticles</text><text class="ts" x="598.0" y="254" text-anchor="middle" xml:space="preserve">the parents with stars</text><text class="ts" x="598.0" y="269" text-anchor="middle" xml:space="preserve">in this partition:</text><text class="ts" x="598.0" y="284" text-anchor="middle" xml:space="preserve">their properties,</text><text class="ts" x="598.0" y="299" text-anchor="middle" xml:space="preserve">their kernels, and the</text><text class="ts" x="598.0" y="314" text-anchor="middle" xml:space="preserve">count and mass of</text><text class="ts" x="598.0" y="329" text-anchor="middle" xml:space="preserve">their stars</text></g>
+<line class="dash" x1="325.0" y1="188" x2="325.0" y2="218"/>
+<text class="ts" x="332.0" y="206" text-anchor="start">legend</text>
+<line class="dash" x1="466.0" y1="188" x2="466.0" y2="218"/>
+<text class="ts" x="473.0" y="206" text-anchor="start">all ids</text>
+<line class="dash" x1="244" y1="265" x2="221" y2="265"/>
+<text class="ts" x="232.0" y="260" text-anchor="middle">key</text>
+<rect class="sw-gray" x="14" y="394" width="14" height="14" rx="3" stroke-width="0.5"/>
+<text class="ts" x="36" y="406" text-anchor="start">from the synthesis</text>
+<rect class="sw-purple" x="172" y="394" width="14" height="14" rx="3" stroke-width="0.5"/>
+<text class="ts" x="194" y="406" text-anchor="start">made by the assembly</text>
+<rect class="sw-teal" x="344" y="394" width="14" height="14" rx="3" stroke-width="0.5"/>
+<text class="ts" x="366" y="406" text-anchor="start">what a file holds</text>
+<rect class="sw-knob" x="496" y="394" width="14" height="14" rx="3" stroke-width="0.5"/>
+<text class="ts" x="518" y="406" text-anchor="start">attributes of the file</text>
+</svg>
