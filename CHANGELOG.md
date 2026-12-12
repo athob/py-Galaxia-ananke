@@ -282,8 +282,10 @@ prepared with.
   catalogue assembly), the group `PhotoSystems` (the legend of the photometric systems), the group `ParentParticles`, the group
   `Partitioning`, and the attributes of the files, with the logs of the synthesis. Tests check the text against the code of the
   package and the source of the backend.
-- A test checks that the README says what the code has for the version of vaex that is pinned, the bound of pandas that stops
-  the supported Pythons, and where the installation puts the backend.
+- A test checks that the README says what the code has for the version of vaex that is pinned, the majors of pandas that
+  `setup.py` allows, and where the installation puts the backend. Others check that the Pythons that `python_requires` allows
+  and the classifiers do not name are the newest ones, are tested in CI, and are the only ones that may fail there, and that
+  the README says what they need for as long as CI has the steps that provide it.
 - The OpenSSF Best Practices badge, shown in the README. The entry is in progress: the passing level is not reached yet.
 - A test checks that the coverage has a floor, that the footers of the modules are not counted against it, and that CI
   enforces the floor in the report and not in pytest.
@@ -404,9 +406,9 @@ prepared with.
   keyword (the package gives it the `group`); leaving the comment and blank lines of a list out, which the documentation gave as
   the reason, vaex already does. Two tests that are expected to fail say what vaex alone does not do; when one passes, the patch,
   or the part of it, is no longer needed.
-- Python 3.9 to 3.14 is supported: `python_requires` is `>=3.9,<3.15`, the Pythons that the tests of CI run on; the classifiers
-  name them, so that PyPI shows them; and the README says so too, where it said Python 3.7.12 to 3.11. Python 3.15 waits for
-  pandas 3, which vaex 4.20 requires from that version.
+- Python 3.9 to 3.14 is supported: the Pythons that the tests of CI run on, where a failure holds a release back; the classifiers
+  name them, so that PyPI shows them; and the README says so too, where it said Python 3.7.12 to 3.11. Python 3.15 is allowed by
+  `python_requires` and not supported yet.
 - The notes of `make_survey` no longer say that a survey that needs a new pool of workers after another one can hang (issue
   [6](https://github.com/athob/py-Galaxia-ananke/issues/6)): it did until vaex hashed with one thread in the processes made by
   `fork`. The recommendation of the same `max_pp_workers` stays, for the memory that each pool of workers keeps alive.
@@ -443,9 +445,14 @@ prepared with.
   were 554, 510 and 610): their texts are shorter, the parameters of the first are on one line, and the notes under the
   figures are shorter. The step 4 of the first no longer says that the first star is at the particle, which the second figure
   and the README still say.
-- Python 3.15 is supported: `python_requires` is `>=3.9,<3.16`, the classifiers name it, and the tests of the CI run on it too.
-  The package takes pandas 3 as well (`pandas>=2,<4`, it was `<3`): which one is installed is up to vaex 4.20, which requires
-  3.1 or later on 3.15 and below 3 on the other Pythons.
+- Python 3.15 is allowed and not supported yet: `python_requires` is `>=3.9,<3.16`, and the classifiers, the README and the
+  range of Pythons that are supported stay at 3.9 to 3.14. It is experimental in CI (`experimental: true` in the matrix of the
+  install job, the only job that may fail without holding `stable` back), as two requirements have no release for it: `h5py` has
+  no wheel for it and is built from source, and `dill` reads `code.co_lnotab`, which 3.15 removed, and is installed from its git
+  master, where that is fixed. The README says how, the two steps of CI that do it say that they go when a release has what is
+  missing, and [issue 9](https://github.com/athob/py-Galaxia-ananke/issues/9) follows them: 3.15 is then supported. The package
+  takes pandas 3 as well (`pandas>=2,<4`, it was `<3`): which one is installed is up to vaex 4.20,
+  which requires 3.1 or later on 3.15 and below 3 on the other Pythons.
 - The package works with pandas 3: the points and the values of the dead stars of an isochrone are copies of what pandas gives (with
   copy-on-write, which pandas 3 always has, those are read-only views, and they are changed in place), and the partitions are
   shared between the processes without the `inplace` keyword, which pandas 3.1 deprecates.

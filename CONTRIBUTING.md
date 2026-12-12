@@ -106,8 +106,9 @@ takes about four minutes. Its jobs:
 - **workflows**: [actionlint](https://github.com/rhysd/actionlint) on the workflow
   files. You can run it locally too, and the pre-commit hook does so when it is
   installed.
-- **install**: for each Python version from 3.9 to 3.15, fetches the backend (shallow: the
-  one commit this repository pins), installs the package and runs `pytest src`; the run on Python 3.12 also puts the coverage of the
+- **install**: for each Python version from 3.9 to 3.14, fetches the backend (shallow: the
+  one commit this repository pins), installs the package and runs `pytest src`; the same on Python 3.15, which is allowed
+  and not supported yet, and whose failure is shown without holding `stable` back; the run on Python 3.12 also puts the coverage of the
   tests in the summary of the run, and fails under the floor of the coverage (`fail_under` in
   `pyproject.toml`). When the coverage rises, raise the floor; a change that lowers it needs a test,
   not a lower floor. Running a part of the tests with `--cov` falls under it: add
@@ -241,10 +242,14 @@ rather than bad luck.
 
 ## Conventions
 
-- **Supported Pythons** are the ones in `python_requires` in `setup.py`
-  (currently 3.9 up to 3.15). CI covers all of them, and the classifiers in
-  `src/galaxia_ananke/__metadata__.py` name them for PyPI: the tests check that the three agree.
-  The ceiling is that of the requirements that have been checked on a Python: vaex 4.20 allows up to 3.15.
+- **Supported Pythons** are the ones that the classifiers in `src/galaxia_ananke/__metadata__.py` name for PyPI
+  (currently 3.9 up to 3.14): CI covers all of them, and a failure holds `stable` back. `python_requires` in `setup.py`
+  allows them and the newer Pythons that have been left open: those are **experimental** (`experimental: true` in the matrix
+  of CI, currently 3.15), which are tested too, where a failure is shown and holds nothing back, and which the README says
+  are not supported yet. The ceiling is that of the requirements that have been checked on a Python: vaex 4.20 allows up to 3.15.
+  To support an experimental Python once what it needs has a release, take its `experimental: true` and the steps that make
+  up for the releases out of CI, add its classifier, and say it in the README, the changelog and here: the tests check that
+  these agree.
 - **Type hints** come from the `typing` module (`Optional[int]`, `Union[int, str]`), and not as
   `int | None`: Python 3.9 evaluates an annotation when its function is defined, and refuses that
   form, unless the module has `from __future__ import annotations`. mypy cannot warn about it, as
