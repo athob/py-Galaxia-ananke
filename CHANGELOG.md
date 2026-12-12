@@ -453,6 +453,10 @@ prepared with.
   missing, and [issue 9](https://github.com/athob/py-Galaxia-ananke/issues/9) follows them: 3.15 is then supported. The package
   takes pandas 3 as well (`pandas>=2,<4`, it was `<3`): which one is installed is up to vaex 4.20,
   which requires 3.1 or later on 3.15 and below 3 on the other Pythons.
+- A weekly workflow, `python-3.15-ready.yml`, looks for what Python 3.15 waits for: it downloads (and installs nothing) the
+  latest wheel of `h5py` for 3.15 and the latest release of `dill`, tries that `dill` on 3.15, and when both are there it says so,
+  once, on [issue 9](https://github.com/athob/py-Galaxia-ananke/issues/9). It is a file of its own, with its test
+  (`test_python_315_probe.py`): both are deleted when 3.15 is supported, and a test says so.
 - The package works with pandas 3: the points and the values of the dead stars of an isochrone are copies of what pandas gives (with
   copy-on-write, which pandas 3 always has, those are read-only views, and they are changed in place), and the partitions are
   shared between the processes without the `inplace` keyword, which pandas 3.1 deprecates.

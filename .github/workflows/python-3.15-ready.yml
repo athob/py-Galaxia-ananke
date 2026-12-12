@@ -1,0 +1,70 @@
+# Looks, every week, for what Python 3.15 waits for (https://github.com/athob/py-Galaxia-ananke/issues/9): a release of `h5py`
+# with a wheel for it, and a release of `dill` that handles it. Nothing is installed: the wheels are downloaded and looked at.
+# When both are there it says so on the issue, once.
+#
+# Nothing depends on this file: when 3.15 is supported (see "Supported Pythons" in CONTRIBUTING.md), delete it with
+# src/tests/test_python_315_probe.py. Every `uses:` is pinned to a commit SHA, with the version in a comment.
+
+name: Python 3.15 readiness
+
+on:
+  schedule:
+    # Mondays 06:23 UTC.
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Look for the releases that Python 3.15 waits for
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      issues: write   # to say on the issue that the releases are there
+    env:
+      ISSUE: "9"
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+    - name: Set up Python 3.15
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: "3.15"
+    - name: Look for a wheel of h5py for Python 3.15
+      id: h5py
+      # a wheel that this Python can use is only found if h5py has published one for it
+      run: |
+        if pip download --only-binary=:all: --no-deps --dest "$RUNNER_TEMP/h5py" h5py; then
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+          echo "- h5py: a wheel for Python 3.15 is on PyPI ($(ls "$RUNNER_TEMP/h5py"))" >> "$GITHUB_STEP_SUMMARY"
+        else
+          echo "- h5py: no wheel for Python 3.15 yet" >> "$GITHUB_STEP_SUMMARY"
+        fi
+    - name: Look for a release of dill that handles Python 3.15
+      id: dill
+      # the latest release is unpacked and used from there, on this Python, to pickle a function: dill 0.4.1 fails on 3.15
+      run: |
+        if pip download --only-binary=:all: --no-deps --dest "$RUNNER_TEMP/dill-wheel" dill; then
+          python -m zipfile -e "$RUNNER_TEMP"/dill-wheel/dill-*.whl "$RUNNER_TEMP/dill"
+          if PYTHONPATH="$RUNNER_TEMP/dill" python -c "import dill; assert dill.loads(dill.dumps(lambda x: x + 1))(1) == 2"; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "- dill: the latest release ($(ls "$RUNNER_TEMP/dill-wheel")) handles Python 3.15" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+        fi
+        echo "- dill: no release that handles Python 3.15 yet" >> "$GITHUB_STEP_SUMMARY"
+    - name: Say on the issue that both are there
+      if: steps.h5py.outputs.ready == 'true' && steps.dill.outputs.ready == 'true'
+      run: |
+        marker="<!-- python-3.15-ready -->"
+        state="$(gh issue view "$ISSUE" --repo "$GITHUB_REPOSITORY" --json state --jq .state)"
+        # the comments are read into a variable and not piped to grep -q, which would stop gh early and fail the pipe
+        comments="$(gh issue view "$ISSUE" --repo "$GITHUB_REPOSITORY" --json comments --jq '.comments[].body')"
+        if [ "$state" != "OPEN" ] || grep -qF "$marker" <<< "$comments"; then
+          echo "The issue is closed or already says it."
+          exit 0
+        fi
+        gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "$marker
+        The weekly check of ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} found both: a wheel of \`h5py\` for Python 3.15 and a release of \`dill\` that handles it. 3.15 can be supported: see \"Supported Pythons\" in CONTRIBUTING.md."
