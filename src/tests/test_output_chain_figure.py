@@ -15,7 +15,7 @@
 #
 """
 Tests of the second figure of the output files of the documentation (docs/source/_static/output_chain.svg), which develops the three
-boxes at the top of the first with a toy example: the files that the program writes for three generations, what Python does with them
+boxes at the top of the first with a toy example: the files that the backend pipeline writes for three generations, what the catalogue assembly does with them
 (its three steps, their tasks, the workers that share the tasks and the parameters that set it) and the files of the partitions that
 come out of it. The script docs/make_output_figures.py draws it again, and it has to be what is in the repository. Each statement that
 the code can check is checked against it, the toy included: the order that the stars of a generation have once Python has sorted
@@ -167,9 +167,9 @@ def test_the_frames_have_the_colors_of_the_boxes_of_the_first_figure_in_both_mod
         assert len(line) == len(title) == 2 and line == box_line and title == box_title, kind
 
 
-# -- the program: a process for each generation, all at once -------------------------------------------------------------
+# -- the synthesis: a process for each generation, all at once -------------------------------------------------------------
 
-def test_the_program_runs_a_process_for_each_generation_all_at_once_whatever_the_number_of_workers_is():
+def test_the_synthesis_runs_a_process_for_each_generation_all_at_once_whatever_the_number_of_workers_is():
     survey_code = "".join(squeezed(textwrap.dedent(inspect.getsource(Survey.__dict__[name]))) for name in ("_run_survey", "_vanilla_survey"))
     assert "forngeninn_gens" in survey_code and "execute(cmds,max_workers=max_gen_workers" in survey_code
     assert "all started at once" in " ".join(sentences(committed()))
@@ -212,7 +212,7 @@ def test_the_workers_are_at_most_those_of_max_pp_workers_and_the_toy_has_no_numb
     assert code("read_galaxia_output").count("self._max_pp_workers=max_pp_workers") == 1
 
 
-def test_the_first_step_gives_the_partitions_with_a_task_for_each_file_of_the_program_only_with_a_rule_and_sorts_the_stars():
+def test_the_first_step_gives_the_partitions_with_a_task_for_each_intermediary_file_only_with_a_rule_and_sorts_the_stars():
     assert code("read_galaxia_output").index("_redefine_partitions_in_ebfs") < code("read_galaxia_output").index("_ebf_to_hdf5")
     step = code("_redefine_partitions_in_ebfs")
     assert "ifpartitioning_ruleisnotNone:" in step and "pathos.pools.ProcessPool(self._max_pp_workers)" in step

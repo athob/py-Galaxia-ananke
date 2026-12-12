@@ -270,6 +270,18 @@ prepared with.
   script draws, that the first has the groups, the datasets of the legend and the attributes that the code writes, and that the
   second says what the code does (the tasks, the pools and the threads, the generation that a file starts with, the order of the
   stars once partitioned).
+- The second subsection of that section of the README, "Output catalogue", says what a run gives back: the HDF5 files, one for each
+  partition, which together are the catalogue to deliver, and the intermediary files that the pipeline needs to work (the
+  `.ebf` files of the generations that the stellar population synthesis writes, and the `.state` file), which can be ignored
+  when a catalogue is delivered. A figure of the steps from the intermediary files to the catalogue comes first, with a toy
+  example; then the paragraphs on the intermediary files, on the partitions (by default those of the parent particles, or the
+  ones that a `partitioning_rule` of the user gives) and on how the work is shared among the processes and the threads, and what
+  sets it (`n_gens`, `sampling_factor`, `max_gen_workers`, `max_pp_workers`, `pp_auto_flush`,
+  `consolidate_partitions_per_process`). The figure of what an HDF5 file holds comes before the paragraphs on its contents: the
+  columns of `StarCatalog` (their units, and which come from the synthesis, from the isochrones, from the particles or from the
+  catalogue assembly), the group `PhotoSystems` (the legend of the photometric systems), the group `ParentParticles`, the group
+  `Partitioning`, and the attributes of the files, with the logs of the synthesis. Tests check the text against the code of the
+  package and the source of the backend.
 - A test checks that the README says what the code has for the version of vaex that is pinned, the bound of pandas that stops
   the supported Pythons, and where the installation puts the backend.
 - The OpenSSF Best Practices badge, shown in the README. The entry is in progress: the passing level is not reached yet.

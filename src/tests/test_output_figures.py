@@ -150,7 +150,7 @@ def test_the_key_of_the_legend_is_the_column_of_the_magnitude_that_it_describes(
     assert Output._photosystem_legend_columns[0][0] == "key" and "StarCatalog" in Output._photosystem_legend_columns[0][1]
 
 
-def test_the_boxes_of_the_flow_are_the_files_of_the_program_then_python_then_the_files_of_the_run_in_the_styles_of_their_kind():
+def test_the_boxes_of_the_flow_are_the_synthesis_then_the_assembly_then_the_files_of_the_run_in_the_styles_of_their_kind():
     svg = committed()
     kinds = re.findall(r'<g class="(\w+) stp"><rect', svg)
     assert kinds == ["gray", "purple", "teal"] == [kind for kind, _, _ in GENERATOR.FLOW]

@@ -80,7 +80,7 @@ def mono(x, y, content, anchor="middle"):
 
 
 def output_files():
-    """The schematic of the files: from those of the program to those of a run, and what one of them holds."""
+    """The schematic of the files: from the intermediary files to those of a run, and what one of them holds."""
     left, gap = 10, 24
     flow_top, flow_height = 8, 62
     flow_width = (660 - 2 * gap) / 3
@@ -314,7 +314,7 @@ def output_chain():
         x += 18 + int(len(label) * 6.4) + 20
     total = legend_y + 14
     return (head(total, "What the chain of three steps does, with a toy example",
-                 f"A toy example of the three boxes at the top of the previous figure. The stellar population synthesis makes the stars of each of "
+                 f"A toy example of the three boxes at the top of the figure of the files of a run. The stellar population synthesis makes the stars of each of "
                  f"{n_gens} generations, in a process for each, all started at once. The catalogue assembly then partitions the stars, with a task "
                  f"for each generation file, writes a file for each partition, with a task for each of them, and runs the pipelines "
                  f"one after the other, with a task for each partition in each, where at most max_pp_workers tasks run at a time, "

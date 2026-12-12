@@ -35,11 +35,11 @@ BACKEND = ROOT / "Galaxia-ananke" / "src"
 
 
 def section():
-    """The text of the section of the README about the synthesis, up to the next section of the level above (its three subsections included)."""
+    """The text of the section of the README about the synthesis, up to the next subsection ("Output catalogue") or the next section of the level above (its three subsections included)."""
     text = (ROOT / "README.md").read_text(encoding="utf-8")
     start = text.index("### Stellar Population Synthesis")
     rest = text[start:].split("\n", 1)[1]
-    end = re.search(r"^#{1,2} ", rest, flags=re.MULTILINE)
+    end = re.search(r"^#{1,2} |^### Output catalogue$", rest, flags=re.MULTILINE)       # (the next subsection, "Output catalogue", has its own tests)
     return text[start:start + len(text[start:]) - len(rest) + (end.start() if end else len(rest))]
 
 
