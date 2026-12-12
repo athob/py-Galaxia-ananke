@@ -217,8 +217,8 @@ class Output:
     _age_prop = ('age', "Stellar ages in years and decimal logarithmic scale")
     _surfacegravity_prop = ('grav', "Surface gravity in CGS units and decimal logarithmic scale")
     _metallicity_prop = ('feh', "Stellar metallicity $[Fe/H]$ in $dex$ relative to solar")
-    _temperature_prop = ('teff', "Surface temperature in Kelvin and decimal logarithmic scale")
-    _luminosity_prop = ('lum', "Stellar luminosity in solar luminosities and decimal logarithmic scale")
+    _temperature_prop = ('teff', "Surface temperature in Kelvin")
+    _luminosity_prop = ('lum', "Stellar luminosity in solar luminosities")
     _parentindex_prop = Input._parentindex_prop
     _partitionindex_prop = Input._partitionindex_prop
     _satindex_prop = Input._populationindex_prop

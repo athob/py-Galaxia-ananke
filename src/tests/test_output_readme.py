@@ -388,10 +388,11 @@ def test_the_units_of_the_table_are_those_that_the_backend_pipeline_gives_its_it
     assert all("in solar masses" in rows[key][0] for key in ("minit", "mact", "mtip"))
     assert units["grav"] == "log 0.01 meter/second/second" and "decimal logarithm of the surface gravity, in CGS units" in rows["grav"][0]
     for key, said in (("px", "kpc"), ("vx", "km/s"), ("rad", "kpc"), ("dmod", "magnitude"), ("minit", "solar masses"), ("mact", "solar masses"),
-                      ("mtip", "solar masses"), ("grav", "CGS units"), ("feh", "dex"), ("age", "years")):
+                      ("mtip", "solar masses"), ("grav", "CGS units"), ("feh", "dex"), ("age", "years"), ("teff", "Kelvin"), ("lum", "solar luminosities")):
         description = next(d for k, d in Output._export_properties if k == key or (isinstance(k, tuple) and key in k))
         assert said in description, (key, description)
     assert "in dex relative to solar" in rows["feh"][0] and "in dex" in rows["alpha"][0]
+    assert "logarithmic" not in Output._temperature_prop[1] + Output._luminosity_prop[1]      # (the last conversions of Python make them K and solar luminosities)
 
 
 def test_the_temperature_and_the_luminosity_are_logarithms_in_the_intermediary_files_and_the_last_conversions_turn_them_into_k_and_solar_luminosities():

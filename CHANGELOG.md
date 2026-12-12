@@ -675,6 +675,10 @@ prepared with.
   the kernel than they have to be (the mean distance was 0.76 of the size of the kernel, and is 0.62). Catalogs made from kernels of
   3 dimensions are to be made again; those from kernels of 6 dimensions, the default, are the same. The backend is updated to
   have it.
+- The descriptions of the properties `teff` and `lum` of the output, in its docstring, said that they are in a decimal logarithmic
+  scale: they are, as the backend writes them, but the last conversions of the post-processing turn them into K and solar
+  luminosities, which the files and the catalogue hold. They say "Surface temperature in Kelvin" and "Stellar luminosity in
+  solar luminosities".
 
 ## [0.8.0] - 2026-08-10
 
