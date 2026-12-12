@@ -20,7 +20,7 @@ Makes the figures of the stellar population synthesis of the documentation, docs
 
 The steps that they show are done by the C++ backend, Galaxia-ananke, which Python cannot call: the figures are drawn from a port
 in this script of what the backend does with the numbers that they show (the initial mass function and the sampler of Galaxia.cpp
-and Sampler.cpp, the sampler of the places of Satellite.cpp, and the isochrone of Isochrone.cpp and IsochroneDB.cpp, read from
+and Sampler.cpp, the sampler of the phase-space positions of Satellite.cpp, and the isochrone of Isochrone.cpp and IsochroneDB.cpp, read from
 an excerpt of a real isochrone of the library, docs/data/isochrone_gaia_dr2.dat), whose constants and formulas are read again from
 the source of the backend by tests (src/tests/test_sps_figures.py), together with everything that the figures and the README say
 of the backend. The tests also draw the figures again and compare them with the files of the repository, so that they cannot
@@ -83,7 +83,7 @@ def extra_css():
         purple = STYLE.PURPLE[mode]
         return out + [f".frame{{stroke:{purple[1]}}}", f".frame-title{{fill:{purple[2]}}}"]
     fixed = [".stp .th{font-size:13px}", ".frame{fill:none;stroke-width:1.5;stroke-dasharray:1.5 4.5;stroke-linecap:round}",
-             ".row{fill:#8a8a8a;opacity:0.6}", ".win{fill-opacity:0.2;stroke-width:0.5}", ".pale{fill-opacity:0.08;stroke-width:0.5}"]
+             ".win{fill-opacity:0.2;stroke-width:0.5}", ".pale{fill-opacity:0.08;stroke-width:0.5}"]
     return "\n".join(fixed + rules(0) + ["@media (prefers-color-scheme:dark){"] + rules(1) + ["}"]) + "\n" + HOLLOW_CSS
 
 
@@ -118,7 +118,7 @@ class Generator:
 # points, the range, and that they are spaced in the logarithm of the mass
 IMF_PIECES = [(1.0, -0.3, 0.08), (0.08, -1.3, 0.5), (0.04, -2.3, None)]
 IMF_POINTS, IMF_RANGE = 10000, (0.01, 120.0)
-# the sampler of the radius of the kernel of Satellite.cpp (``Sampler kerSampler(1000, 0.0, 1.0, kernel_func, 0)``): the number of
+# the sampler of the radius of the kernel of Satellite.cpp (``Sampler kerSampler(1000, 0.0, 1.0, (hdim==3)?kernel_func_3d:kernel_func_6d, 0)``, with the function of 6 dimensions, ``hdim`` being 6): the number of
 # points and the range, spaced linearly, and its function, x^5 (1 - x^2), the density of the radius in a kernel of 6 dimensions
 # (r^5, the area of a sphere of that radius, times 1 - r^2, the profile of the kernel)
 KERNEL_POINTS, KERNEL_RANGE = 1000, (0.0, 1.0)
@@ -132,7 +132,7 @@ def kroupa(mass):
 
 
 def kernel_profile(x):
-    """The function of the sampler of the radius of the kernel, ``kernel_func``: x^5 (1 - x^2)."""
+    """The function of the sampler of the radius of the kernel, ``kernel_func_6d``: x^5 (1 - x^2), that of 6 dimensions."""
     x = np.asarray(x, dtype=float)
     x2 = x * x
     return (1 - x2) * x2 * x2 * x
@@ -269,7 +269,7 @@ def accepted(values):
 # -- the toy particle --------------------------------------------------------------------------------------------------------
 
 # the toy particle of the figures: its initial mass in solar masses; the toy stars that the figures draw, and the seed of the
-# generator of what is random in them (the place of the stars, and the order of their masses); the kernel of the toy particle, in
+# generator of what is random in them (the phase-space positions of the stars, and the order of their masses); the kernel of the toy particle, in
 # pixels in the panel of the phase space (the size in position and the size in velocity)
 PARTICLE_MASS = 10000.0
 TOY_STARS, SEED = 24, 20261211
@@ -299,7 +299,7 @@ def direction(generator, dimensions=6):
 def toy_stars():
     """The toy stars of the figures, as a list of dictionaries: the initial mass (the quantiles of the sampler of the masses, in a
     random order, but the middle one that is the first star), the distance from the particle in the units of the kernel (drawn from
-    the sampler of the radius), the direction, and so the place in the plane of the position and the velocity of the first of their
+    the sampler of the radius), the direction, and so the position in the plane of the position and the velocity of the first of their
     dimensions: the first star is at the particle."""
     toy = synthesis()
     generator = Generator(SEED)
@@ -332,7 +332,7 @@ def dot_size(mass):
 # -- the steps from a particle to its stars --------------------------------------------------------------------------------
 
 # what is given to the input of the survey, that the figure of the steps names (a test finds it in the package)
-INPUT_KEYS = "pos3, vel3, massinit, age, feh, alpha"
+INPUT_KEYS = "pos3, vel3, massinit, age, feh"
 SURVEY_KEYS = "photo_sys, cmd_magnames, sampling_factor"
 # the names and the texts of the six steps of the figure, and of the boxes of what is set: (title, lines of the text)
 STEPS = [
@@ -385,7 +385,7 @@ def steps():
         for i in range(1, 3):
             x = xs[i]
             body.append(f'<line class="arr" x1="{x - gap + 1}" y1="{row_y + height / 2}" x2="{x - 2}" y2="{row_y + height / 2}"/>')
-    # from the sampler of the masses to the sampler of the places
+    # from the sampler of the masses to the sampler of the phase-space positions
     body.append(f'<path class="arr" d="M{xs[2] + width / 2} {frame_bottom + 2}V{frame_bottom + 20}H{xs[0] + width / 2}V{row_top - 2}"/>')
     knob_top, knob_height = row_top + row_height + 34, 60
     for i, (name, lines) in enumerate(KNOBS):
@@ -417,7 +417,7 @@ def steps():
 # -- the samplers ----------------------------------------------------------------------------------------------------------
 
 def axis_x(low, high, left, right):
-    """A function from a mass to the horizontal place of a panel in which the masses are in a logarithmic scale."""
+    """A function from a mass to the horizontal position of a panel in which the masses are in a logarithmic scale."""
     return lambda mass: left + (np.log10(mass) - np.log10(low)) / (np.log10(high) - np.log10(low)) * (right - left)
 
 
@@ -556,7 +556,7 @@ G_RANGE, COLOR_RANGE = (-3.5, 12.5), (-0.1, 3.1)
 
 
 def mass_axis(iso, left, right):
-    """The function from a mass to the horizontal place of a panel that has the broken axis of the masses (``None`` for a mass
+    """The function from a mass to the horizontal position of a panel that has the broken axis of the masses (``None`` for a mass
     that the break hides), and the two parts of that axis, as pairs of the masses at the ends of each."""
     last = float(iso.mini[-1])
     first, second = (float(iso.mini[0]), AXIS_FIRST_END * last), (AXIS_SECOND_START * last, last)
@@ -628,7 +628,7 @@ def isochrone():
     body.append(text(x1, float(sg(window.limit)) + 14, "+ 0.6 magnitude", "ts ann", "end"))
     # the right panel: the magnitude of a star against its initial mass, with the broken axis of the masses
     left, right = 346, 666
-    body += [text((left + right) / 2, 22, "The isochrone", "th", "middle"), text((left + right) / 2, 40, "its rows, and what is read between them", "ts", "middle"),
+    body += [text((left + right) / 2, 22, "The isochrone", "th", "middle"), text((left + right) / 2, 40, "and what the stars read from it", "ts", "middle"),
              f'<rect class="ghost" x="{left}" y="{top}" width="{right - left}" height="{height}" rx="8" stroke-width="0.5"/>']
     x0, x1 = left + 12, right - 12
     place, parts = mass_axis(iso, x0, x1)
@@ -653,9 +653,6 @@ def isochrone():
             body.append(polyline(points, "thin tri"))
     for line in curve_of(iso, "g", parts, place):
         body.append(polyline(np.stack([line[:, 0], sg(line[:, 1])], axis=1), "fin b0"))
-    for m, g in zip(iso.mini[:-1], iso.g[:-1]):
-        if place(m) is not None:
-            body.append(f'<circle class="row" cx="{place(m):.1f}" cy="{sg(g):.1f}" r="1.3"/>')
     body.append("</g>")
     for star in sorted(stars, key=lambda s: (s["first"], -s["mass"])):
         if place(star["mass"]) is not None:
@@ -706,8 +703,7 @@ def isochrone():
                 body.append(star_dot(0, 0, float(place_q(star["mass"])), float(sq(star["values"][name])), 2.4, "s1"))
     legend_y = row_top + panel_h + 32
     body += [f'<circle class="s1" cx="22" cy="{legend_y - 4}" r="4"/>', text(34, legend_y, "a star that the box keeps"),
-             f'<circle class="o b1" cx="214" cy="{legend_y - 4}" r="4"/>', text(226, legend_y, "a star that it leaves out"),
-             f'<circle class="row" cx="408" cy="{legend_y - 4}" r="2"/>', text(418, legend_y, "a row of the isochrone")]
+             f'<circle class="o b1" cx="214" cy="{legend_y - 4}" r="4"/>', text(226, legend_y, "a star that it leaves out")]
     second = legend_y + 26
     body += [f'<line class="thin b3" x1="14" y1="{second - 4}" x2="40" y2="{second - 4}"/>', text(48, second, "the faint limit of the box"),
              f'<line class="edge" x1="214" y1="{second - 4}" x2="240" y2="{second - 4}"/>', text(248, second, "that limit + 0.6 magnitude"),

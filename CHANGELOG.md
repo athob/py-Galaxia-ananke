@@ -256,6 +256,11 @@ prepared with.
   what the script draws, that the script has the samplers, the isochrone reader and the mass limits of the backend (they read
   its source and the isochrone library, and are skipped when the backend is not checked out), and that its numbers are those
   that the formulas give.
+- A section of the README, "What's under the hood", whose first subsection, "Stellar Population Synthesis", says how Galaxia
+  makes the stars of a particle, with the figures: the pre-synthesis CMD filter, the population size and the mass sampling
+  (the initial mass sampler), the phase-space sampling, the isochrone interpolation and the post-synthesis CMD filter, with the
+  numbers and the equations that it uses. Tests check what it says against the source of the backend and the defaults of the
+  package.
 - A test checks that the README says what the code has for the version of vaex that is pinned, the bound of pandas that stops
   the supported Pythons, and where the installation puts the backend.
 - The OpenSSF Best Practices badge, shown in the README. The entry is in progress: the passing level is not reached yet.
@@ -639,6 +644,12 @@ prepared with.
 - `Photometry.add_isochrone` says why it refuses a name that has a slash: it raised a `ValueError` with no message.
 - The documentation of `Output` named the first part of the key of a magnitude `photosys` in its format and `photo_sys` in the
   line that explains it: it is `photosys` in both.
+- With kernels of 3 dimensions (the file of the kernels is named `_d3_den.ebf`, `hdim` is 3), the stars were spread around their
+  particle with the distance of the kernels of 6 dimensions, a density proportional to $x^5 (1 - x^2)$ of the distance $x$ in units of
+  the size of the kernel, and not that of a kernel of 3 dimensions, $x^2 (1 - x^2)$: the stars were farther from the center of
+  the kernel than they have to be (the mean distance was 0.76 of the size of the kernel, and is 0.62). Catalogs made from kernels of
+  3 dimensions are to be made again; those from kernels of 6 dimensions, the default, are the same. The backend is updated to
+  have it.
 
 ## [0.8.0] - 2026-08-10
 

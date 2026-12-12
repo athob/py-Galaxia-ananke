@@ -15,7 +15,7 @@
 #
 """
 Tests of the figures of the stellar population synthesis of the documentation (docs/source/_static/sps_*.svg): the steps that
-Galaxia makes of a star particle, its two samplers (of the masses, and of the places), and an isochrone with the CMD box. The
+Galaxia makes of a star particle, its two samplers (of the masses, and of the phase-space positions), and an isochrone with the CMD box. The
 script docs/make_sps_figures.py draws them again, and they have to be what is in the repository, and to show what the script has
 made them of: its ports of the samplers and of the isochrone of the backend are read again from the source of the backend (the
 submodule, which the tests that read it skip when it is not checked out), the excerpt of an isochrone that it draws is checked
@@ -123,11 +123,12 @@ def test_the_samplers_of_the_script_are_the_ones_that_the_backend_makes():
     points, low, high, spacing = declaration.groups()
     assert (int(points), (float(low), float(high))) == (GENERATOR.IMF_POINTS, GENERATOR.IMF_RANGE)
     assert spacing == "1"                                        # (the points are spaced in the logarithm, which 0 does not do)
-    kernel = re.search(r"Sampler kerSampler\(\s*(\d+),\s*([\d.]+),\s*([\d.]+),\s*kernel_func,\s*(\d+)\s*\);", backend("Satellite.cpp"))
+    kernel = re.search(r"Sampler kerSampler\(\s*(\d+),\s*([\d.]+),\s*([\d.]+),\s*\(hdim==3\)\?kernel_func_3d:kernel_func_6d,\s*(\d+)\s*\);", backend("Satellite.cpp"))
     assert kernel, "the sampler of the radius is not declared as the script expects"
     assert (int(kernel.group(1)), (float(kernel.group(2)), float(kernel.group(3)))) == (GENERATOR.KERNEL_POINTS, GENERATOR.KERNEL_RANGE)
     assert kernel.group(4) == "0"                                # (the points are spaced linearly)
-    assert re.search(r"double kernel_func\(double x\)\s*\{\s*double x2=x\*x;\s*return \(1-x2\)\*x2\*x2\*x;\s*\}", backend("Satellite.cpp"))
+    assert re.search(r"double kernel_func_6d\(double x\)\s*\{\s*double x2=x\*x;\s*return \(1-x2\)\*x2\*x2\*x;\s*\}", backend("Satellite.cpp"))   # (hdim 6, the figure)
+    assert re.search(r"double kernel_func_3d\(double x\)\s*\{\s*double x2=x\*x;\s*return \(1-x2\)\*x2;\s*\}", backend("Satellite.cpp"))
     sampler = backend("Sampler.cpp")
     assert "logspace(x,xmin1,xmax1,nsize)" in sampler and "linspace(x,xmin1,xmax1,nsize)" in sampler
     assert "meanx=int_tabulated(x,temp)" in sampler.replace(" ", "")        # (the mean of the variable, by the same trapezoid rule)
@@ -182,7 +183,7 @@ def test_the_masses_that_are_drawn_follow_the_function_inside_the_range():
     assert mean == pytest.approx(expected, rel=2e-3)
 
 
-def test_the_distances_that_the_sampler_of_the_places_draws_follow_the_density_of_the_kernel():
+def test_the_distances_that_the_sampler_of_the_phase_space_positions_draws_follow_the_density_of_the_kernel():
     sampler = GENERATOR.Sampler(GENERATOR.kernel_profile, GENERATOR.KERNEL_POINTS, GENERATOR.KERNEL_RANGE, logarithmic=False)
     uniform = (np.arange(20000) + 0.5) / 20000
     radii = np.array([sampler.draw(u) for u in uniform])
@@ -191,7 +192,7 @@ def test_the_distances_that_the_sampler_of_the_places_draws_follow_the_density_o
     assert np.median(radii) == pytest.approx(0.0, abs=1.0) and 4 * np.median(radii) ** 6 - 3 * np.median(radii) ** 8 == pytest.approx(0.5, abs=1e-3)
 
 
-def test_the_places_that_are_drawn_are_those_of_the_epanechnikov_kernel_that_py_ananke_draws_in_a_plane():
+def test_the_phase_space_positions_that_are_drawn_are_those_of_the_epanechnikov_kernel_that_py_ananke_draws_in_a_plane():
     """The figure of py-ananke (stars_galaxia.svg) draws the stars of a kernel of 6 dimensions seen in a plane of two of them, where
     the density goes as (1 - r^2)^3 (its docstring says it), so that the distance in the plane has the distribution
     1 - (1 - r^2)^4: the sampler of the script has to give that, in the plane of a position and a velocity."""
@@ -374,8 +375,8 @@ def test_the_figure_of_the_steps_names_what_a_particle_and_a_survey_are_given():
     written = " ".join(sentences(committed("sps_steps.svg")))
     keys = [key.strip() for key in GENERATOR.INPUT_KEYS.split(",")]
     particle_keys = {prop[0] for prop in (Input._position_prop, Input._velocity_prop, Input._massinitial_prop, Input._age_prop,
-                                          Input._metallicity_prop, Input._alphaabundance_prop)}
-    assert keys == ["pos3", "vel3", "massinit", "age", "feh", "alpha"] and set(keys) == particle_keys
+                                          Input._metallicity_prop)}
+    assert keys == ["pos3", "vel3", "massinit", "age", "feh"] and set(keys) == particle_keys
     for name in keys + ["photo_sys", "sampling_factor", "kernels", "cmd_magnames", "Initial mass sampler"]:
         assert name in written, name
     # (the parameters of the survey are those of the code: the photometric systems of the survey, and the selection and the
@@ -409,7 +410,7 @@ def test_the_step_of_the_population_size_defines_its_symbols_with_an_equivalence
     assert "$f$ \u2261" in lines and "$s$ \u2261" in lines and "$f$:" not in lines
 
 
-def test_the_step_of_the_places_names_the_kernel_that_the_backend_draws_from():
+def test_the_step_of_the_phase_space_positions_names_the_kernel_that_the_backend_draws_from():
     assert "Epanechnikov" in " ".join(GENERATOR.STEPS[3][1])
 
 
