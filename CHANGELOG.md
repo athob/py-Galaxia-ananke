@@ -246,6 +246,16 @@ prepared with.
   number of magnitudes, the size), the three generations, the recipe of the systems that were made again in November 2026,
   what changed in them, and what to know (the solar metallicity, the end of an isochrone, the size and how the data reaches an
   installation).
+- Three figures of the stellar population synthesis, in `docs/source/_static`: `sps_steps.svg` (the six steps that Galaxia
+  makes of a star particle, the first three being the initial mass sampler), `sps_samplers.svg` (the initial mass sampler and
+  the phase-space sampler) and `sps_isochrone.svg` (an isochrone, the CMD box that the survey uses before and after the
+  synthesis, and what is read between the rows of the isochrone). They come with the script that draws them,
+  `docs/make_sps_figures.py`, the style that they share with the figures of py-ananke, `docs/figure_style.py`, and the excerpt
+  of the isochrone that the third one draws, `docs/data/isochrone_gaia_dr2.dat` (the script reads that isochrone from the library
+  in the submodule when it is checked out, and from the excerpt otherwise). Tests check that the figures are
+  what the script draws, that the script has the samplers, the isochrone reader and the mass limits of the backend (they read
+  its source and the isochrone library, and are skipped when the backend is not checked out), and that its numbers are those
+  that the formulas give.
 - A test checks that the README says what the code has for the version of vaex that is pinned, the bound of pandas that stops
   the supported Pythons, and where the installation puts the backend.
 - The OpenSSF Best Practices badge, shown in the README. The entry is in progress: the passing level is not reached yet.

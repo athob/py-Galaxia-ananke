@@ -1,0 +1,190 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 554" role="img" aria-labelledby="title desc">
+<title id="title">What Galaxia does with a star particle</title>
+<desc id="desc">Six steps, from a star particle and the settings of the survey to the stars that the survey keeps. The first three, inside a dotted frame, are the initial mass sampler. Filters, the population size, the samplers and the interpolation each have their own color. First, the pre-synthesis filter: the isochrone nearest in age and metallicity, with the faint limit of the color-magnitude box, gives the masses that can pass. Second, the population size: the number of stars is the mass of the particle over the mean mass, times the fraction of the initial mass function in range and the sampling factor. Third, their masses are drawn from the function. Fourth, the phase-space sampler puts them around the particle. Fifth, the isochrone interpolation gives their magnitudes and physical properties. Sixth, the post-synthesis filter keeps the stars inside the same box and the shell of distances. The parameters that set the steps are below.</desc>
+<style>
+text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.th{font-size:14px;font-weight:500}
+.ts{font-size:12px}
+.ann{paint-order:stroke;stroke-width:3px;stroke-linejoin:round}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+.axis{stroke-width:0.5}
+.edge{stroke-width:0.5;stroke-dasharray:3 3}
+.dot{stroke-width:1}
+.arr{stroke-width:1.5;fill:none;marker-end:url(#arrow)}
+.dash{stroke-width:1;stroke-dasharray:4 3;fill:none;marker-end:url(#arrow)}
+.knob rect{stroke-dasharray:4 3}
+.sw-knob{stroke-dasharray:4 3}
+.out{fill-opacity:0.12}
+.hull{fill-opacity:0.08}
+.tri{stroke-width:0.8;fill:none}
+.ring{stroke-width:0.8;stroke-dasharray:4 3;fill:none}
+.ray{stroke-width:1.2;stroke-dasharray:5 3;fill:none}
+.ghost{stroke-width:1}
+.observer{stroke-width:1}
+.fin{fill:none;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.thin{fill:none;stroke-width:1.2;stroke-linejoin:round}
+.query{fill:none;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+.bg{fill:#ffffff;stroke:#d3d1c7}
+.th{fill:#1a1a1a}
+.ts{fill:#666666}
+.ann{stroke:#ffffff}
+.axis{stroke:#c2c2c2}
+.edge{stroke:#666666}
+.gray rect{fill:#F1EFE8;stroke:#5F5E5A}
+.gray .th{fill:#444441}
+.gray .ts{fill:#5F5E5A}
+.purple rect{fill:#EEEDFE;stroke:#534AB7}
+.purple .th{fill:#3C3489}
+.purple .ts{fill:#534AB7}
+.knob rect{fill:#ffffff;stroke:#5F5E5A}
+.knob .th{fill:#1a1a1a}
+.knob .ts{fill:#666666}
+.arr{stroke:#5F5E5A}
+.dash{stroke:#5F5E5A}
+#arrow path{stroke:#5F5E5A}
+.sw-gray{fill:#F1EFE8;stroke:#5F5E5A}
+.sw-purple{fill:#EEEDFE;stroke:#534AB7}
+.sw-knob{fill:#ffffff;stroke:#5F5E5A}
+.out{fill:#666666;stroke:none}
+.hull{fill:#666666;stroke:none}
+.dot{fill:#ffffff;stroke:#1a1a1a}
+.query{stroke:#1a1a1a}
+.tri{stroke:#666666}
+.ring{stroke:#666666}
+.ray{stroke:#1a1a1a}
+.ghost{fill:none;stroke:#666666}
+.observer{fill:#1a1a1a;stroke:#ffffff}
+.b0{stroke:#257de0}
+.b1{stroke:#f47230}
+.b2{stroke:#00b894}
+.b3{stroke:#f2a600}
+.b4{stroke:#ee7fac}
+.b5{stroke:#6a4ce2}
+.s0{fill:#257de0;stroke:#257de0}
+.s1{fill:#f47230;stroke:#f47230}
+.s2{fill:#00b894;stroke:#00b894}
+.s3{fill:#f2a600;stroke:#f2a600}
+.s4{fill:#ee7fac;stroke:#ee7fac}
+.s5{fill:#6a4ce2;stroke:#6a4ce2}
+@media (prefers-color-scheme:dark){
+.bg{fill:#0d1117;stroke:#30363d}
+.th{fill:#efefef}
+.ts{fill:#9c9c9c}
+.ann{stroke:#0d1117}
+.axis{stroke:#474747}
+.edge{stroke:#9c9c9c}
+.gray rect{fill:#444441;stroke:#B4B2A9}
+.gray .th{fill:#D3D1C7}
+.gray .ts{fill:#B4B2A9}
+.purple rect{fill:#3C3489;stroke:#AFA9EC}
+.purple .th{fill:#CECBF6}
+.purple .ts{fill:#AFA9EC}
+.knob rect{fill:#0d1117;stroke:#B4B2A9}
+.knob .th{fill:#efefef}
+.knob .ts{fill:#9c9c9c}
+.arr{stroke:#B4B2A9}
+.dash{stroke:#B4B2A9}
+#arrow path{stroke:#B4B2A9}
+.sw-gray{fill:#444441;stroke:#B4B2A9}
+.sw-purple{fill:#3C3489;stroke:#AFA9EC}
+.sw-knob{fill:#0d1117;stroke:#B4B2A9}
+.out{fill:#9c9c9c;stroke:none}
+.hull{fill:#9c9c9c;stroke:none}
+.dot{fill:#0d1117;stroke:#efefef}
+.query{stroke:#efefef}
+.tri{stroke:#9c9c9c}
+.ring{stroke:#9c9c9c}
+.ray{stroke:#efefef}
+.ghost{fill:none;stroke:#9c9c9c}
+.observer{fill:#efefef;stroke:#0d1117}
+.b0{stroke:#338ced}
+.b1{stroke:#e76624}
+.b2{stroke:#00a888}
+.b3{stroke:#d28e05}
+.b4{stroke:#e24d8b}
+.b5{stroke:#9887ef}
+.s0{fill:#338ced;stroke:#338ced}
+.s1{fill:#e76624;stroke:#e76624}
+.s2{fill:#00a888;stroke:#00a888}
+.s3{fill:#d28e05;stroke:#d28e05}
+.s4{fill:#e24d8b;stroke:#e24d8b}
+.s5{fill:#9887ef;stroke:#9887ef}
+}
+.mt{font-family:"STIX Two Math","Cambria Math","Latin Modern Math","Times New Roman",Times,serif}
+.mi{font-style:italic}
+.sign{font-size:30px}
+.stp .th{font-size:13px}
+.frame{fill:none;stroke-width:1.5;stroke-dasharray:1.5 4.5;stroke-linecap:round}
+.row{fill:#8a8a8a;opacity:0.6}
+.win{fill-opacity:0.2;stroke-width:0.5}
+.pale{fill-opacity:0.08;stroke-width:0.5}
+.teal rect{fill:#E1F5EE;stroke:#0F6E56}
+.teal .th{fill:#085041}
+.teal .ts{fill:#0F6E56}
+.sw-teal{fill:#E1F5EE;stroke:#0F6E56}
+.amber rect{fill:#FAEEDA;stroke:#BA7517}
+.amber .th{fill:#633806}
+.amber .ts{fill:#BA7517}
+.sw-amber{fill:#FAEEDA;stroke:#BA7517}
+.pink rect{fill:#FBEAF0;stroke:#993556}
+.pink .th{fill:#72243E}
+.pink .ts{fill:#993556}
+.sw-pink{fill:#FBEAF0;stroke:#993556}
+.frame{stroke:#534AB7}
+.frame-title{fill:#3C3489}
+@media (prefers-color-scheme:dark){
+.teal rect{fill:#085041;stroke:#5DCAA5}
+.teal .th{fill:#9FE1CB}
+.teal .ts{fill:#5DCAA5}
+.sw-teal{fill:#085041;stroke:#5DCAA5}
+.amber rect{fill:#633806;stroke:#EF9F27}
+.amber .th{fill:#FAC775}
+.amber .ts{fill:#EF9F27}
+.sw-amber{fill:#633806;stroke:#EF9F27}
+.pink rect{fill:#72243E;stroke:#ED93B1}
+.pink .th{fill:#F4C0D1}
+.pink .ts{fill:#ED93B1}
+.sw-pink{fill:#72243E;stroke:#ED93B1}
+.frame{stroke:#AFA9EC}
+.frame-title{fill:#CECBF6}
+}
+.o{fill:none;stroke-width:1.2}
+</style>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M2 1L8 5L2 9" fill="none" stroke="#5F5E5A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect class="bg" x="0.5" y="0.5" width="679" height="553" rx="10"/>
+<g class="gray"><rect x="14" y="14" width="320" height="54" rx="8" stroke-width="0.5"/><text class="th" x="174.0" y="34" text-anchor="middle">A star particle</text><text class="ts m" x="174.0" y="50" text-anchor="middle">pos3, vel3, massinit, age, feh, alpha</text><text class="ts" x="174.0" y="66" text-anchor="middle">and its kernel (sizes in position and velocity)</text></g>
+<g class="gray"><rect x="346" y="14" width="320" height="54" rx="8" stroke-width="0.5"/><text class="th" x="506.0" y="34" text-anchor="middle">The survey</text><text class="ts m" x="506.0" y="50" text-anchor="middle">photo_sys, cmd_magnames, sampling_factor</text><text class="ts" x="506.0" y="66" text-anchor="middle">and its limits: magnitude, color, distance</text></g>
+<line class="arr" x1="74" y1="70" x2="74" y2="142"/>
+<path class="arr" d="M506 70V92H190V142"/>
+<rect class="frame" x="8" y="114" width="664" height="150" rx="12"/>
+<text class="th frame-title" x="660" y="134" text-anchor="end">Initial mass sampler</text>
+<g class="amber stp"><rect x="20" y="144" width="200" height="108" rx="8" stroke-width="0.5"/><text class="th" x="120.0" y="165" text-anchor="middle" xml:space="preserve">1. Pre-synthesis CMD filter</text><text class="ts" x="120.0" y="181" text-anchor="middle" xml:space="preserve">the isochrone nearest in age</text><text class="ts" x="120.0" y="197" text-anchor="middle" xml:space="preserve">and [Fe/H], and the faint limit</text><text class="ts" x="120.0" y="213" text-anchor="middle" xml:space="preserve">of the CMD box give the range</text><text class="ts" x="120.0" y="229" text-anchor="middle" xml:space="preserve">of masses that can pass:</text><text class="ts" x="120.0" y="245" text-anchor="middle" xml:space="preserve"><tspan class="mt"><tspan class="mi">m</tspan><tspan dy="3" class="mi sub" font-size="75%">min</tspan></tspan><tspan dy="-3"> to </tspan><tspan class="mt"><tspan class="mi">m</tspan><tspan dy="3" class="mi sub" font-size="75%">max</tspan></tspan></text></g>
+<g class="pink stp"><rect x="240" y="144" width="200" height="108" rx="8" stroke-width="0.5"/><text class="th" x="340.0" y="165" text-anchor="middle" xml:space="preserve">2. Population size</text><text class="ts" x="340.0" y="181" text-anchor="middle" xml:space="preserve"><tspan class="mt"><tspan class="mi">N</tspan></tspan> = (<tspan class="mt"><tspan class="mi">M</tspan></tspan> / mean mass)</text><text class="ts" x="340.0" y="197" text-anchor="middle" xml:space="preserve">× <tspan class="mt"><tspan class="mi">f</tspan></tspan> × <tspan class="mt"><tspan class="mi">s</tspan></tspan>, then rounded</text><text class="ts" x="340.0" y="213" text-anchor="middle" xml:space="preserve"><tspan class="mt"><tspan class="mi">f</tspan></tspan> ≡ the fraction of the IMF</text><text class="ts" x="340.0" y="229" text-anchor="middle" xml:space="preserve">in <tspan class="mt"><tspan class="mi">m</tspan><tspan dy="3" class="mi sub" font-size="75%">min</tspan></tspan><tspan dy="-3"> to </tspan><tspan class="mt"><tspan class="mi">m</tspan><tspan dy="3" class="mi sub" font-size="75%">max</tspan></tspan></text><text class="ts" x="340.0" y="245" text-anchor="middle" xml:space="preserve"><tspan class="mt"><tspan class="mi">s</tspan></tspan> ≡ the sampling factor</text></g>
+<g class="purple stp"><rect x="460" y="144" width="200" height="108" rx="8" stroke-width="0.5"/><text class="th" x="560.0" y="165" text-anchor="middle" xml:space="preserve">3. Mass sampling</text><text class="ts" x="560.0" y="181" text-anchor="middle" xml:space="preserve"><tspan class="mt"><tspan class="mi">N</tspan></tspan> masses are drawn from</text><text class="ts" x="560.0" y="197" text-anchor="middle" xml:space="preserve">the Kroupa initial mass</text><text class="ts" x="560.0" y="213" text-anchor="middle" xml:space="preserve">function, between</text><text class="ts" x="560.0" y="229" text-anchor="middle" xml:space="preserve"><tspan class="mt"><tspan class="mi">m</tspan><tspan dy="3" class="mi sub" font-size="75%">min</tspan></tspan><tspan dy="-3"> and </tspan><tspan class="mt"><tspan class="mi">m</tspan><tspan dy="3" class="mi sub" font-size="75%">max</tspan></tspan></text></g>
+<g class="purple stp"><rect x="20" y="304" width="200" height="108" rx="8" stroke-width="0.5"/><text class="th" x="120.0" y="325" text-anchor="middle" xml:space="preserve">4. Phase-space sampling</text><text class="ts" x="120.0" y="341" text-anchor="middle" xml:space="preserve">each star is put around the</text><text class="ts" x="120.0" y="357" text-anchor="middle" xml:space="preserve">particle: a random direction</text><text class="ts" x="120.0" y="373" text-anchor="middle" xml:space="preserve">and a distance from its</text><text class="ts" x="120.0" y="389" text-anchor="middle" xml:space="preserve">Epanechnikov kernel; the first</text><text class="ts" x="120.0" y="405" text-anchor="middle" xml:space="preserve">star is at the particle</text></g>
+<g class="teal stp"><rect x="240" y="304" width="200" height="108" rx="8" stroke-width="0.5"/><text class="th" x="340.0" y="325" text-anchor="middle" xml:space="preserve">5. Isochrone interpolation</text><text class="ts" x="340.0" y="341" text-anchor="middle" xml:space="preserve">at its initial mass, each star</text><text class="ts" x="340.0" y="357" text-anchor="middle" xml:space="preserve">gets its magnitudes (in flux),</text><text class="ts" x="340.0" y="373" text-anchor="middle" xml:space="preserve">luminosity, temperature,</text><text class="ts" x="340.0" y="389" text-anchor="middle" xml:space="preserve">gravity and present mass</text></g>
+<g class="amber stp"><rect x="460" y="304" width="200" height="108" rx="8" stroke-width="0.5"/><text class="th" x="560.0" y="325" text-anchor="middle" xml:space="preserve">6. Post-synthesis CMD filter</text><text class="ts" x="560.0" y="341" text-anchor="middle" xml:space="preserve">the stars inside the same CMD</text><text class="ts" x="560.0" y="357" text-anchor="middle" xml:space="preserve">box, and inside the shell of</text><text class="ts" x="560.0" y="373" text-anchor="middle" xml:space="preserve">distances, are kept and</text><text class="ts" x="560.0" y="389" text-anchor="middle" xml:space="preserve">written to the files</text></g>
+<line class="arr" x1="221" y1="198.0" x2="238" y2="198.0"/>
+<line class="arr" x1="441" y1="198.0" x2="458" y2="198.0"/>
+<line class="arr" x1="221" y1="358.0" x2="238" y2="358.0"/>
+<line class="arr" x1="441" y1="358.0" x2="458" y2="358.0"/>
+<path class="arr" d="M560.0 266V284H120.0V302"/>
+<g class="knob"><rect x="20" y="446" width="200" height="60" rx="8" stroke-width="0.5"/><text class="ts m" x="120.0" y="466" text-anchor="middle" xml:space="preserve">kernels</text><text class="ts" x="120.0" y="482" text-anchor="middle" xml:space="preserve">3 or 6 dimensions: the</text><text class="ts" x="120.0" y="498" text-anchor="middle" xml:space="preserve">velocity too, or not</text></g>
+<line class="dash" x1="120.0" y1="444" x2="120.0" y2="414"/>
+<g class="knob"><rect x="240" y="446" width="200" height="60" rx="8" stroke-width="0.5"/><text class="ts m" x="340.0" y="466" text-anchor="middle" xml:space="preserve">photo_sys</text><text class="ts" x="340.0" y="482" text-anchor="middle" xml:space="preserve">the photometric systems,</text><text class="ts" x="340.0" y="498" text-anchor="middle" xml:space="preserve">and so the isochrones</text></g>
+<line class="dash" x1="340.0" y1="444" x2="340.0" y2="414"/>
+<g class="knob"><rect x="460" y="446" width="200" height="60" rx="8" stroke-width="0.5"/><text class="ts m" x="560.0" y="466" text-anchor="middle" xml:space="preserve">cmd_magnames</text><text class="ts" x="560.0" y="482" text-anchor="middle" xml:space="preserve">and the limits in magnitude,</text><text class="ts" x="560.0" y="498" text-anchor="middle" xml:space="preserve">color and distance</text></g>
+<line class="dash" x1="560.0" y1="444" x2="560.0" y2="414"/>
+<rect class="sw-gray" x="14" y="524" width="14" height="14" rx="3" stroke-width="0.5"/>
+<text class="ts" x="36" y="536" text-anchor="start">what you give</text>
+<rect class="sw-amber" x="139" y="524" width="14" height="14" rx="3" stroke-width="0.5"/>
+<text class="ts" x="161" y="536" text-anchor="start">a filter</text>
+<rect class="sw-pink" x="231" y="524" width="14" height="14" rx="3" stroke-width="0.5"/>
+<text class="ts" x="253" y="536" text-anchor="start">a count</text>
+<rect class="sw-purple" x="317" y="524" width="14" height="14" rx="3" stroke-width="0.5"/>
+<text class="ts" x="339" y="536" text-anchor="start">a sampler</text>
+<rect class="sw-teal" x="416" y="524" width="14" height="14" rx="3" stroke-width="0.5"/>
+<text class="ts" x="438" y="536" text-anchor="start">an interpolation</text>
+<rect class="sw-knob" x="561" y="524" width="14" height="14" rx="3" stroke-width="0.5"/>
+<text class="ts" x="583" y="536" text-anchor="start">a parameter</text>
+</svg>
