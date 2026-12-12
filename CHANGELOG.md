@@ -418,6 +418,10 @@ prepared with.
   files of an input that earlier versions wrote are written again, and kernels given with `pname` and `kname` can keep that
   name, which the backend finds under the new one through the link that is made for it. A survey has no parameter `nres`,
   so that the hash of a survey, and the names of its files, are not those of earlier versions.
+- The three figures of the stellar population synthesis are about 30 % lower (680 wide by 404, 365 and 428 high, where they
+  were 554, 510 and 610): their texts are shorter, the parameters of the first are on one line, and the notes under the
+  figures are shorter. The step 4 of the first no longer says that the first star is at the particle, which the second figure
+  and the README still say.
 
 ### Removed
 

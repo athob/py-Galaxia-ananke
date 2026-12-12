@@ -273,7 +273,7 @@ def accepted(values):
 # pixels in the panel of the phase space (the size in position and the size in velocity)
 PARTICLE_MASS = 10000.0
 TOY_STARS, SEED = 24, 20261211
-KERNEL_X, KERNEL_V = 106.0, 68.0
+KERNEL_X, KERNEL_V = 102.0, 70.0
 
 
 def synthesis():
@@ -336,21 +336,20 @@ INPUT_KEYS = "pos3, vel3, massinit, age, feh"
 SURVEY_KEYS = "photo_sys, cmd_magnames, sampling_factor"
 # the names and the texts of the six steps of the figure, and of the boxes of what is set: (title, lines of the text)
 STEPS = [
-    ("1. Pre-synthesis CMD filter", ["the isochrone nearest in age", "and [Fe/H], and the faint limit", "of the CMD box give the range",
-                                     "of masses that can pass:", "$m_{min}$ to $m_{max}$"]),
-    ("2. Population size", ["$N$ = ($M$ / mean mass)", "\u00d7 $f$ \u00d7 $s$, then rounded", "$f$ \u2261 the fraction of the IMF",
-                            "in $m_{min}$ to $m_{max}$", "$s$ \u2261 the sampling factor"]),
+    ("1. Pre-synthesis CMD filter", ["the nearest isochrone and the", "faint limit of the CMD box give", "the masses that can pass:",
+                                     "$m_{min}$ to $m_{max}$"]),
+    ("2. Population size", ["$N$ = ($M$ / mean mass) \u00d7 $f$ \u00d7 $s$", "rounded, with $f$ \u2261 the fraction", "of the IMF in $m_{min}$ to $m_{max}$",
+                            "and $s$ \u2261 the sampling factor"]),
     ("3. Mass sampling", ["$N$ masses are drawn from", "the Kroupa initial mass", "function, between", "$m_{min}$ and $m_{max}$"]),
-    ("4. Phase-space sampling", ["each star is put around the", "particle: a random direction", "and a distance from its",
-                                 "Epanechnikov kernel; the first", "star is at the particle"]),
+    ("4. Phase-space sampling", ["each star is put around the", "particle, in a random direction", "and at a distance from its",
+                                 "Epanechnikov kernel"]),
     ("5. Isochrone interpolation", ["at its initial mass, each star", "gets its magnitudes (in flux),", "luminosity, temperature,",
                                     "gravity and present mass"]),
     ("6. Post-synthesis CMD filter", ["the stars inside the same CMD", "box, and inside the shell of", "distances, are kept and",
                                       "written to the files"])]
 # the kind of each step, which is its style: a filter, the population size, a sampler or an interpolation
 KINDS = ["amber", "pink", "purple", "purple", "teal", "amber"]
-KNOBS = [("kernels", ["3 or 6 dimensions: the", "velocity too, or not"]), ("photo_sys", ["the photometric systems,", "and so the isochrones"]),
-         ("cmd_magnames", ["and the limits in magnitude,", "color and distance"])]
+KNOBS = [("kernels", "3 or 6 dimensions"), ("photo_sys", "and so the isochrones"), ("cmd_magnames", "and the limits")]
 SAMPLER_NAME = "Initial mass sampler"
 
 
@@ -366,33 +365,36 @@ def steps():
     """The schematic of what Galaxia makes of a particle: the steps, in what they do, and the parameters that set them."""
     width, gap, left = 200, 20, 20
     xs = [left + i * (width + gap) for i in range(3)]
-    frame_top, sub_top, sub_height = 114, 144, 108
-    frame_bottom = sub_top + sub_height + 12
-    row_top, row_height = frame_bottom + 40, 108
-    body = [box("gray", 14, 14, 320, 54, [("th", "A star particle"), ("ts m", INPUT_KEYS),
-                                          ("ts", "and its kernel (sizes in position and velocity)")], 20, 16),
-            box("gray", 346, 14, 320, 54, [("th", "The survey"), ("ts m", SURVEY_KEYS),
-                                           ("ts", "and its limits: magnitude, color, distance")], 20, 16),
-            f'<line class="arr" x1="74" y1="70" x2="74" y2="{sub_top - 2}"/>',
-            f'<path class="arr" d="M506 70V92H190V{sub_top - 2}"/>',
+    inputs_height, frame_top = 56, 80
+    sub_top, sub_height = frame_top + 26, 90
+    frame_bottom = sub_top + sub_height + 10
+    row_top, row_height = frame_bottom + 26, 90
+    body = [box("gray", 14, 8, 320, inputs_height, [("th", "A star particle"), ("ts m", INPUT_KEYS),
+                                                    ("ts", "and its kernel (sizes in position and velocity)")], 19, 15),
+            box("gray", 346, 8, 320, inputs_height, [("th", "The survey"), ("ts m", SURVEY_KEYS),
+                                                     ("ts", "and its limits: magnitude, color, distance")], 19, 15),
+            f'<line class="arr" x1="74" y1="{8 + inputs_height + 2}" x2="74" y2="{sub_top - 2}"/>',
+            f'<path class="arr" d="M506 {8 + inputs_height + 2}V{frame_top - 8}H190V{sub_top - 2}"/>',
             f'<rect class="frame" x="8" y="{frame_top}" width="664" height="{frame_bottom - frame_top}" rx="12"/>',
-            text(660, frame_top + 20, SAMPLER_NAME, "th frame-title", "end")]
+            text(660, frame_top + 17, SAMPLER_NAME, "th frame-title", "end")]
     for i in range(6):                                           # the steps of the sampler of the masses, then the others
         lines = [("th", STEPS[i][0])] + [("ts", line) for line in STEPS[i][1]]
         top_of_row, height = (sub_top, sub_height) if i < 3 else (row_top, row_height)
-        body.append(mbox(f"{KINDS[i]} stp", xs[i % 3], top_of_row, width, height, lines, 21, 16))
+        body.append(mbox(f"{KINDS[i]} stp", xs[i % 3], top_of_row, width, height, lines, 19, 15))
     for row_y, height in ((sub_top, sub_height), (row_top, row_height)):
         for i in range(1, 3):
             x = xs[i]
             body.append(f'<line class="arr" x1="{x - gap + 1}" y1="{row_y + height / 2}" x2="{x - 2}" y2="{row_y + height / 2}"/>')
     # from the sampler of the masses to the sampler of the phase-space positions
-    body.append(f'<path class="arr" d="M{xs[2] + width / 2} {frame_bottom + 2}V{frame_bottom + 20}H{xs[0] + width / 2}V{row_top - 2}"/>')
-    knob_top, knob_height = row_top + row_height + 34, 60
-    for i, (name, lines) in enumerate(KNOBS):
+    body.append(f'<path class="arr" d="M{xs[2] + width / 2} {frame_bottom + 2}V{frame_bottom + 13}H{xs[0] + width / 2}V{row_top - 2}"/>')
+    knob_top, knob_height = row_top + row_height + 16, 26
+    for i, (name, said) in enumerate(KNOBS):
         x = xs[i]
-        body.append(mbox("knob", x, knob_top, width, knob_height, [("ts m", name)] + [("ts", line) for line in lines], 20, 16))
+        body.append(f'<g class="knob"><rect x="{x}" y="{knob_top}" width="{width}" height="{knob_height}" rx="8" stroke-width="0.5"/>'
+                    f'<text class="ts" x="{x + width / 2}" y="{knob_top + 17}" text-anchor="middle" xml:space="preserve">'
+                    f'<tspan class="m">{name}</tspan> {said}</text></g>')
         body.append(f'<line class="dash" x1="{x + width / 2}" y1="{knob_top - 2}" x2="{x + width / 2}" y2="{row_top + row_height + 2}"/>')
-    legend_y = knob_top + knob_height + 28
+    legend_y = knob_top + knob_height + 26
     items = [("sw-gray", "what you give"), ("sw-amber", "a filter"), ("sw-pink", "a count"), ("sw-purple", "a sampler"),
              ("sw-teal", "an interpolation"), ("sw-knob", "a parameter")]
     x = 14
@@ -400,7 +402,7 @@ def steps():
         body.append(f'<rect class="{cls}" x="{x}" y="{legend_y - 10}" width="14" height="14" rx="3" stroke-width="0.5"/>')
         body.append(text(x + 22, legend_y + 2, label))
         x += 22 + int(len(label) * 6.6) + 18
-    total = legend_y + 20
+    total = legend_y + 14
     return (head(total, "What Galaxia does with a star particle",
                  "Six steps, from a star particle and the settings of the survey to the stars that the survey keeps. The first three, "
                  "inside a dotted frame, are the initial mass sampler. Filters, the population size, the samplers and the interpolation each "
@@ -433,14 +435,14 @@ def samplers():
     toy = synthesis()
     stars = toy_stars()
     sampler, window = toy.sampler, toy.window
-    top, bottom = 62, 392
+    top, bottom = 54, 269
     body = []
     # the left panel: the initial mass function, a sampler of masses, and below it a zoom on the masses that can pass
-    left, right = 14, 334
+    left, right = 14, 282
     body += [text((left + right) / 2, 22, SAMPLER_NAME, "th", "middle"),
              text((left + right) / 2, 40, "draws the masses of the stars", "ts", "middle"),
              f'<rect class="ghost" x="{left}" y="{top}" width="{right - left}" height="{bottom - top}" rx="8" stroke-width="0.5"/>']
-    x0, x1, plot_top, plot_bottom = left + 40, right - 14, top + 30, top + 164
+    x0, x1, plot_top, plot_bottom = left + 40, right - 12, top + 24, top + 90
     sx = axis_x(0.01, 120.0, x0, x1)
     y_low, y_high = -7.0, float(np.ceil(np.log10(sampler.px.max()) * 2) / 2) + 0.1
     sy = lambda value: plot_bottom - (np.log10(value) - y_low) / (y_high - y_low) * (plot_bottom - plot_top)
@@ -450,7 +452,7 @@ def samplers():
              f'height="{plot_bottom - plot_top}"/>']
     for mass in (0.01, 0.1, 1.0, 10.0, 100.0):
         body.append(f'<line class="axis" x1="{sx(mass):.1f}" y1="{plot_bottom}" x2="{sx(mass):.1f}" y2="{plot_bottom + 4}"/>')
-        body.append(text(float(sx(mass)), plot_bottom + 17, f"{mass:g}", "ts", "middle"))
+        body.append(text(float(sx(mass)), plot_bottom + 15, f"{mass:g}", "ts", "middle"))
     for exponent in (-6, -4, -2, 0):
         y = float(sy(10.0 ** exponent))
         body.append(f'<line class="axis" x1="{x0 - 4}" y1="{y:.1f}" x2="{x0}" y2="{y:.1f}"/>')
@@ -458,19 +460,19 @@ def samplers():
     body.append(polyline(np.stack([sx(sampler.x), sy(sampler.px)], axis=1), "fin b0"))
     body.append(f'<line class="edge" x1="{sx(sampler.mean):.1f}" y1="{plot_top}" x2="{sx(sampler.mean):.1f}" y2="{plot_bottom}"/>')
     body.append(text(float(sx(sampler.mean)) - 5, plot_bottom - 8, "mean mass", "ts ann", "end"))
-    body.append(text(x0 + 10, plot_top + 52, "Kroupa initial", "ts ann", "start"))
-    body.append(text(x0 + 10, plot_top + 66, "mass function", "ts ann", "start"))
-    body.append(text(x0 + 4, plot_top - 10, "number of stars per unit of mass", "ts", "start"))
-    body.append(mtext(x1, plot_bottom + 34, "$m$, in solar masses", "ts", "end"))
+    body.append(text(x1 - 4, plot_top + 12, "Kroupa initial", "ts ann", "end"))
+    body.append(text(x1 - 4, plot_top + 25, "mass function", "ts ann", "end"))
+    body.append(text(x0 + 4, plot_top - 8, "number of stars per unit of mass", "ts", "start"))
+    body.append(mtext(x1, plot_bottom + 31, "$m$, in solar masses", "ts", "end"))
     # the zoom: the range of the masses that can pass, with the stars on the function at the masses that they have
-    bracket_y = plot_bottom + 26
+    bracket_y = plot_bottom + 21
     body.append(f'<path class="axis" fill="none" stroke-width="1" d="M{sx(window.low):.1f} {bracket_y - 4}V{bracket_y}H{sx(window.high):.1f}V{bracket_y - 4}"/>')
-    zoom_top, zoom_bottom_edge = plot_bottom + 52, bottom - 10
+    zoom_top, zoom_bottom_edge = plot_bottom + 38, bottom - 8
     body.append(f'<line class="dash" x1="{(sx(window.low) + sx(window.high)) / 2:.1f}" y1="{bracket_y + 2}" '
                 f'x2="{(sx(window.low) + sx(window.high)) / 2:.1f}" y2="{zoom_top - 2}"/>')
     body.append(f'<rect class="s3 win" x="{x0 - 28}" y="{zoom_top}" width="{x1 - x0 + 28 + 6}" height="{zoom_bottom_edge - zoom_top}" rx="6"/>')
-    body.append(text((x0 - 28 + x1 + 6) / 2, zoom_top + 16, "the masses that can pass the CMD box", "ts", "middle"))
-    z_left, z_right, z_axis, z_peak = x0 - 8, x1 - 10, zoom_bottom_edge - 22, zoom_top + 34
+    body.append(text((x0 - 28 + x1 + 6) / 2, zoom_top + 14, "the masses that can pass the CMD box", "ts", "middle"))
+    z_left, z_right, z_axis, z_peak = x0 - 8, x1 - 10, zoom_bottom_edge - 21, zoom_top + 28
     low_density = float(np.interp(window.low, sampler.x, sampler.px))
     sz = lambda mass: z_left + (mass - window.low) / (window.high - window.low) * (z_right - z_left)
     szy = lambda value: z_axis - value / low_density * (z_axis - z_peak)
@@ -483,41 +485,41 @@ def samplers():
     for mass in (window.low, window.high):
         body.append(f'<line class="axis" x1="{sz(mass):.1f}" y1="{z_axis}" x2="{sz(mass):.1f}" y2="{z_axis + 4}"/>')
         body.append(text(float(sz(mass)), z_axis + 17, f"{mass:.2f}", "ts", "middle"))
-    notes = [mtext((left + right) / 2, bottom + 22, f"the masses of the {len(stars)} toy stars are drawn from the", "ts", "middle"),
-             mtext((left + right) / 2, bottom + 38, f"function, between $m_{{min}}$ = {window.low:.2f} and $m_{{max}}$ = {window.high:.2f}", "ts", "middle"),
-             mtext((left + right) / 2, bottom + 54, f"(the fraction $f$ = {toy.fraction:.2f} of the function, so about", "ts", "middle"),
-             mtext((left + right) / 2, bottom + 70, f"{round(toy.stars, -2):,.0f} stars for a particle of {PARTICLE_MASS:,.0f} solar masses)", "ts", "middle")]
+    notes = [mtext((left + right) / 2, bottom + 16, f"the masses of the {len(stars)} toy stars are drawn", "ts", "middle"),
+             mtext((left + right) / 2, bottom + 30, f"between $m_{{min}}$ = {window.low:.2f} and $m_{{max}}$ = {window.high:.2f},", "ts", "middle"),
+             mtext((left + right) / 2, bottom + 44, f"the fraction $f$ = {toy.fraction:.2f} of the function: about", "ts", "middle"),
+             mtext((left + right) / 2, bottom + 58, f"{round(toy.stars, -2):,.0f} stars for {PARTICLE_MASS:,.0f} solar masses", "ts", "middle")]
     body += notes
     # the right panel: the phase space
-    left, right = 346, 666
-    cx, cy = (left + right) / 2, (top + bottom) / 2 + 8
+    left, right = 294, 666
+    cx, cy = left + 8 + 126 + 10 + KERNEL_X, (top + bottom) / 2
     body += [text(cx, 22, "Phase-space sampler", "th", "middle"),
              text(cx, 40, "puts the stars around their particle", "ts", "middle"),
              f'<rect class="ghost" x="{left}" y="{top}" width="{right - left}" height="{bottom - top}" rx="8" stroke-width="0.5"/>',
-             f'<line class="axis" x1="{left + 4}" y1="{cy}" x2="{right - 4}" y2="{cy}"/>',
+             f'<line class="axis" x1="{cx - KERNEL_X - 8}" y1="{cy}" x2="{right - 4}" y2="{cy}"/>',
              f'<line class="axis" x1="{cx}" y1="{top + 4}" x2="{cx}" y2="{bottom - 4}"/>',
-             mtext(right - 8, cy - 6, "$p$", "ts", "end"), mtext(cx + 6, top + 18, "$v$"),
+             mtext(right - 8, cy - 6, "$p$", "ts", "end"), mtext(cx + 6, top + 16, "$v$"),
              f'<ellipse class="fin b0" cx="{cx}" cy="{cy}" rx="{KERNEL_X}" ry="{KERNEL_V}"/>']
-    body.append(text(cx - KERNEL_X + 4, cy + KERNEL_V + 18, "the kernel of the particle", "ts ann", "start"))
+    body.append(text(cx, cy + KERNEL_V + 16, "the kernel of the particle", "ts ann", "middle"))
     for star in sorted(stars, key=lambda s: (s["first"], -s["mass"])):
         body.append(star_dot(cx, cy, star["position"] * KERNEL_X, star["velocity"] * KERNEL_V, dot_size(star["mass"]), "s1"))
     # the insets: the distance, and the direction
-    iw, ih = 146, 92
+    iw, ih = 126, 92
     ax, ay = left + 8, top + 8
     body.append(f'<rect class="ghost" x="{ax}" y="{ay}" width="{iw}" height="{ih}" rx="6" stroke-width="0.5" fill="none"/>')
     radii = Sampler(kernel_profile, KERNEL_POINTS, KERNEL_RANGE, logarithmic=False)
-    px0, px1, py0, py1 = ax + 12, ax + iw - 10, ay + ih - 22, ay + 36
+    px0, px1, py0, py1 = ax + 10, ax + iw - 8, ay + ih - 22, ay + 36
     peak = float(radii.px.max())
     curve = np.stack([px0 + radii.x * (px1 - px0), py0 - radii.px / peak * (py0 - py1)], axis=1)
     body.append(f'<line class="axis" x1="{px0}" y1="{py0}" x2="{px1}" y2="{py0}"/>')
     body.append(polyline(curve, "thin b0"))
-    body.append(text(ax + 8, ay + 16, "6D Epanechnikov", "ts ann", "start"))
-    body.append(text(ax + 8, ay + 30, "kernel radial profile", "ts ann", "start"))
+    body.append(text(ax + 6, ay + 15, "6D Epanechnikov", "ts ann", "start"))
+    body.append(text(ax + 6, ay + 28, "kernel radial profile", "ts ann", "start"))
     body.append(mtext(ax + iw / 2, ay + ih - 6, "distance $r$", "ts", "middle"))
-    iw, ih = 100, 80
-    bx, by = right - 10 - iw, bottom - 10 - ih
+    iw, ih = 126, 96
+    bx, by = left + 8, ay + 92 + 8
     body.append(f'<rect class="ghost" x="{bx}" y="{by}" width="{iw}" height="{ih}" rx="6" stroke-width="0.5" fill="none"/>')
-    ccx, ccy, cr = bx + iw / 2, by + 32, 25
+    ccx, ccy, cr = bx + iw / 2, by + 36, 28
     body.append(f'<circle class="ring" cx="{ccx}" cy="{ccy}" r="{cr}"/>')
     for star in stars[1::3]:
         ux, uy = star["direction"][0], star["direction"][3]
@@ -525,16 +527,17 @@ def samplers():
         body.append(f'<line class="thin b1" x1="{ccx}" y1="{ccy}" x2="{ccx + ux / norm * cr:.1f}" y2="{ccy + uy / norm * cr:.1f}"/>')
         body.append(f'<circle class="s1" cx="{ccx + ux / norm * cr:.1f}" cy="{ccy + uy / norm * cr:.1f}" r="2.4"/>')
     body.append(text(bx + iw / 2, by + ih - 6, "direction", "ts", "middle"))
-    notes = [mtext(cx, bottom + 22, "each star is at a distance $r$ from the particle,", "ts", "middle"),
-             mtext(cx, bottom + 38, "in the units of its kernel (density $r^5$(1 \u2212 $r^2$)),", "ts", "middle"),
-             mtext(cx, bottom + 54, "and in a direction that is the same in all", "ts", "middle"),
-             mtext(cx, bottom + 70, "the directions; the first star is at the particle", "ts", "middle")]
+    mid = (left + right) / 2
+    notes = [mtext(mid, bottom + 16, "each star is at a distance $r$ from the particle,", "ts", "middle"),
+             mtext(mid, bottom + 30, "in the units of its kernel (density $r^5$(1 \u2212 $r^2$)),", "ts", "middle"),
+             mtext(mid, bottom + 44, "and in a direction that is the same in all", "ts", "middle"),
+             mtext(mid, bottom + 58, "the directions; the first star is at the particle", "ts", "middle")]
     body += notes
-    legend_y = bottom + 70 + 28
+    legend_y = bottom + 58 + 24
     body += [f'<circle class="s1" cx="22" cy="{legend_y - 4}" r="4"/>', text(34, legend_y, "a star, larger when more massive"),
              f'<line class="fin b0" x1="262" y1="{legend_y - 4}" x2="290" y2="{legend_y - 4}"/>', text(298, legend_y, "what is sampled"),
              f'<rect class="s3 win" x="430" y="{legend_y - 10}" width="14" height="14" rx="3"/>', text(452, legend_y, "what passes the CMD box")]
-    total = legend_y + 20
+    total = legend_y + 14
     return (head(total, "The two samplers of Galaxia: the initial mass sampler and the phase-space sampler",
                  "On the left, the initial mass sampler: the Kroupa initial mass function, in a log-log plot of the number of stars per unit "
                  "of mass against the initial mass, with its mean mass, a shaded range of the masses that can pass the CMD box of the survey, "
@@ -590,8 +593,8 @@ def isochrone():
     toy = synthesis()
     iso, window = toy.iso, toy.window
     stars = toy_stars()
-    top, height = 62, 262
-    plot_top, plot_bottom = top + 32, top + height - 44
+    top, height = 52, 186
+    plot_top, plot_bottom = top + 26, top + height - 40
     sg = lambda g: plot_top + (g - G_RANGE[0]) / (G_RANGE[1] - G_RANGE[0]) * (plot_bottom - plot_top)
     body = []
     # the left panel: the CMD
@@ -607,9 +610,9 @@ def isochrone():
         body.append(text(x0 - 7, float(sg(g)) + 4, f"{g}".replace("-", "\u2212"), "ts", "end"))
     for c in (0.0, 1.0, 2.0, 3.0):
         body.append(f'<line class="axis" x1="{sc(c):.1f}" y1="{plot_bottom}" x2="{sc(c):.1f}" y2="{plot_bottom + 4}"/>')
-        body.append(text(float(sc(c)), plot_bottom + 17, f"{c:g}", "ts", "middle"))
-    body.append(mtext(x0 + 4, plot_top - 10, "$M_G$, in magnitudes", "ts", "start"))
-    body.append(mtext(x1, plot_bottom + 34, "$G_{BP} \u2212 G_{RP}$", "ts", "end"))
+        body.append(text(float(sc(c)), plot_bottom + 15, f"{c:g}", "ts", "middle"))
+    body.append(mtext(x0 + 4, plot_top - 8, "$M_G$, in magnitudes", "ts", "start"))
+    body.append(mtext(x1, plot_bottom + 31, "$G_{BP} \u2212 G_{RP}$", "ts", "end"))
     # the box: brighter than the faint limit and between the limits in color, open at the top (the default limit in absolute magnitude
     # is the faint one, and the bright limit of the toy survey is not set)
     box_x0, box_x1 = float(sc(COLOR_LIMITS[0])), float(sc(COLOR_LIMITS[1]))
@@ -625,7 +628,7 @@ def isochrone():
         classes = "s1" if star["kept"] else "o b1"
         body.append(star_dot(0, 0, float(sc(color)), float(sg(star["values"]["g"])), dot_size(star["mass"]), classes))
     body.append(text(box_x1 + 6, float(sg(window.faint)) - 6, "CMD box", "ts ann", "start"))
-    body.append(text(x1, float(sg(window.limit)) + 14, "+ 0.6 magnitude", "ts ann", "end"))
+    body.append(text(x0 + 6, float(sg(window.limit)) + 14, "+ 0.6 magnitude", "ts ann", "start"))
     # the right panel: the magnitude of a star against its initial mass, with the broken axis of the masses
     left, right = 346, 666
     body += [text((left + right) / 2, 22, "The isochrone", "th", "middle"), text((left + right) / 2, 40, "and what the stars read from it", "ts", "middle"),
@@ -660,29 +663,27 @@ def isochrone():
             body.append(star_dot(0, 0, float(place(star["mass"])), float(sg(star["values"]["g"])), dot_size(star["mass"]), classes))
     for mass, label in ((0.1, "0.1"), (0.5, "0.5"), (1.0, "1"), (1.31, "1.31"), (1.35, "1.35")):
         body.append(f'<line class="axis" x1="{place(mass):.1f}" y1="{plot_bottom}" x2="{place(mass):.1f}" y2="{plot_bottom + 4}"/>')
-        body.append(text(float(place(mass)), plot_bottom + 17, label, "ts", "middle"))
-    body.append(mtext(x1, plot_bottom + 34, "initial mass $m$, in solar masses", "ts", "end"))
-    body.append(mtext(x0 + 4, plot_top - 10, "$M_G$", "ts", "start"))
-    body.append(mtext(wx0 - 4, plot_bottom - 8, f"$m_{{min}}$ = {window.low:.2f}", "ts ann", "end"))
+        body.append(text(float(place(mass)), plot_bottom + 15, label, "ts", "middle"))
+    body.append(mtext(x1, plot_bottom + 31, "initial mass $m$, in solar masses", "ts", "end"))
+    body.append(mtext(x0 + 4, plot_top - 8, "$M_G$", "ts", "start"))
+    body.append(mtext(wx0 + 5, plot_bottom - 8, f"$m_{{min}}$ = {window.low:.2f}", "ts ann", "start"))
     body.append(mtext(x1 - 4, plot_bottom - 8, f"$m_{{max}}$ = {window.high:.2f}", "ts ann", "end"))
-    notes = [mtext(174, top + height + 22, "one box, that of the survey, is used twice: before the", "ts", "middle"),
-             mtext(174, top + height + 38, "synthesis its faint limit (+ 0.6) gives $m_{min}$, after it", "ts", "middle"),
-             mtext(174, top + height + 54, "the stars inside are kept (dots) and the others are not", "ts", "middle"),
-             mtext(506, top + height + 22, "the stars are made between $m_{min}$, under which they", "ts", "middle"),
-             mtext(506, top + height + 38, "are too faint, and $m_{max}$, where the isochrone ends,", "ts", "middle"),
-             mtext(506, top + height + 54, "and read between two rows of it", "ts", "middle")]
+    notes = [mtext(174, top + height + 16, "the same box is used twice: its faint limit", "ts", "middle"),
+             mtext(174, top + height + 30, "(+ 0.6) gives $m_{min}$, then it keeps the dots", "ts", "middle"),
+             mtext(506, top + height + 16, "stars are made from $m_{min}$ (fainter below it)", "ts", "middle"),
+             mtext(506, top + height + 30, "to $m_{max}$, where the isochrone ends", "ts", "middle")]
     body += notes
     # the panels of what else the isochrone gives
-    row_top, panel_h = top + height + 100, 104
+    row_top, panel_h = top + height + 62, 76
     names = [("lum", "log $L$", "luminosity"), ("teff", "log $T_{eff}$", "temperature"), ("grav", "log $g$", "gravity"),
              ("mact", "$M_{now}$", "present mass")]
     panel_w, gap = 152, 12
     for k, (name, symbol, label) in enumerate(names):
         px = 18 + k * (panel_w + gap)
-        body.append(mtext(px + panel_w / 2, row_top - 14, f"{label}, {symbol}", "ts", "middle"))
+        body.append(mtext(px + panel_w / 2, row_top - 10, f"{label}, {symbol}", "ts", "middle"))
         body.append(f'<rect class="ghost" x="{px}" y="{row_top}" width="{panel_w}" height="{panel_h}" rx="8" stroke-width="0.5"/>')
         qx0, qx1 = px + 38, px + panel_w - 10
-        qtop, qbottom = row_top + 12, row_top + panel_h - 18
+        qtop, qbottom = row_top + 8, row_top + panel_h - 14
         place_q, parts_q = mass_axis(iso, qx0, qx1)
         lines = curve_of(iso, name, parts_q, place_q)
         values = np.concatenate([line[:, 1] for line in lines])
@@ -701,14 +702,14 @@ def isochrone():
         for star in stars:
             if place_q(star["mass"]) is not None:
                 body.append(star_dot(0, 0, float(place_q(star["mass"])), float(sq(star["values"][name])), 2.4, "s1"))
-    legend_y = row_top + panel_h + 32
+    legend_y = row_top + panel_h + 22
     body += [f'<circle class="s1" cx="22" cy="{legend_y - 4}" r="4"/>', text(34, legend_y, "a star that the box keeps"),
              f'<circle class="o b1" cx="214" cy="{legend_y - 4}" r="4"/>', text(226, legend_y, "a star that it leaves out")]
-    second = legend_y + 26
+    second = legend_y + 18
     body += [f'<line class="thin b3" x1="14" y1="{second - 4}" x2="40" y2="{second - 4}"/>', text(48, second, "the faint limit of the box"),
              f'<line class="edge" x1="214" y1="{second - 4}" x2="240" y2="{second - 4}"/>', text(248, second, "that limit + 0.6 magnitude"),
              f'<line class="thin tri" x1="418" y1="{second - 4}" x2="444" y2="{second - 4}"/>', text(452, second, "brightest magnitude so far")]
-    total = legend_y + 50
+    total = legend_y + 30
     return (head(total, "An isochrone of Galaxia: the CMD box and what the stars read from it",
                  "On the left, the color-magnitude diagram of a 4 gigayear isochrone of the library, with the color-magnitude box of a "
                  "toy survey, shaded, and toy stars inside it and outside it. On the right, the absolute magnitude G against the initial "

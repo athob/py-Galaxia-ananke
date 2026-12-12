@@ -100,6 +100,18 @@ def test_a_figure_is_well_formed_and_says_what_it_shows(name):
     assert "$" not in committed(name)
 
 
+# The figures are 680 wide and a ratio of that high, which the README shows at the width of the page: not so tall that one of them
+# takes the screen (the heights that they had before they were made 30 % lower were 554, 510 and 610).
+HEIGHTS = {"sps_steps.svg": 410, "sps_samplers.svg": 370, "sps_isochrone.svg": 430}
+
+
+@pytest.mark.parametrize("name", sorted(HEIGHTS))
+def test_a_figure_is_680_wide_and_not_taller_than_70_to_75_percent_of_what_it_was(name):
+    _, _, width, height = (float(value) for value in xml.etree.ElementTree.fromstring(committed(name)).get("viewBox").split())
+    assert width == 680
+    assert 0.65 * HEIGHTS[name] < height <= HEIGHTS[name]
+
+
 # -- the initial mass function and the samplers, as the backend has them ---------------------------------------------------
 
 def test_the_initial_mass_function_of_the_script_is_the_one_of_the_backend():
@@ -350,9 +362,9 @@ def test_a_dot_is_larger_for_a_more_massive_star_and_the_figures_say_so():
 def test_the_figures_write_the_numbers_that_the_script_makes():
     toy = GENERATOR.synthesis()
     written = sentences(committed("sps_samplers.svg"))
-    stars = f"{round(toy.stars, -2):,.0f} stars for a particle of {GENERATOR.PARTICLE_MASS:,.0f} solar masses)"
+    stars = f"{round(toy.stars, -2):,.0f} stars for {GENERATOR.PARTICLE_MASS:,.0f} solar masses"
     for sentence in (f"the masses of the {GENERATOR.TOY_STARS} toy stars", f"between mmin = {toy.window.low:.2f} and mmax = {toy.window.high:.2f}",
-                     f"(the fraction f = {toy.fraction:.2f} of the function, so about", stars, "Initial mass sampler", "Phase-space sampler",
+                     f"the fraction f = {toy.fraction:.2f} of the function: about", stars, "Initial mass sampler", "Phase-space sampler",
                      "6D Epanechnikov", "kernel radial profile", "Kroupa initial", "mean mass", f"{toy.window.low:.2f}", f"{toy.window.high:.2f}"):
         assert any(sentence in line for line in written), sentence
     isochrone = sentences(committed("sps_isochrone.svg"))
