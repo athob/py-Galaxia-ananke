@@ -155,6 +155,10 @@ def test_the_steps_that_only_python_3_15_needs_say_when_to_remove_them_and_are_f
     for step in needed:
         assert re.search(r"remove this step\s*(#\s*)?when a release has", step), step.splitlines()[0]
     assert 15 in experimental_pythons(), "the steps are for a Python that is supported: they go with the releases that they stand for"
+    # what is taken from a repository that has no release for it is taken at a commit, not at what its master is the day of the run
+    dill = needed[1]
+    assert re.search(r"^\s+DILL_COMMIT: [0-9a-f]{40}$", dill, flags=re.MULTILINE)
+    assert '"$DILL_COMMIT"' in dill and "git clone" not in dill
 
 
 def test_the_readme_says_that_an_experimental_python_is_not_supported_yet_and_how_to_install_on_it():

@@ -129,12 +129,17 @@ jobs:
       run: |
         pip install .
     - name: Use the dill that handles Python 3.15, for the tests
-      # dill 0.4.1, the latest release, reads code.co_lnotab, which Python 3.15 removed (uqfoundation/dill#753): it is fixed in
-      # its master (#755) and not released. Its sources are put first in the path of the tests: remove this step when a release has it.
+      # dill 0.4.1, the latest release, reads code.co_lnotab, which Python 3.15 removed (uqfoundation/dill#753): its master has the
+      # fix and no release does. It is taken at a commit that is known to work (the tests of this job pass with it), and its
+      # sources are put first in the path of the tests: remove this step when a release has the fix.
       # https://github.com/athob/py-Galaxia-ananke/issues/9 follows it
       if: matrix.python-version == '3.15'
+      env:
+        DILL_COMMIT: c24b1d418f7995ead447c9ea61774c354e6345f7
       run: |
-        git clone --depth 1 https://github.com/uqfoundation/dill.git "$RUNNER_TEMP/dill"
+        git init --quiet "$RUNNER_TEMP/dill"
+        git -C "$RUNNER_TEMP/dill" fetch --quiet --depth 1 https://github.com/uqfoundation/dill.git "$DILL_COMMIT"
+        git -C "$RUNNER_TEMP/dill" checkout --quiet FETCH_HEAD
         echo "PYTHONPATH=$RUNNER_TEMP/dill" >> "$GITHUB_ENV"
         PYTHONPATH="$RUNNER_TEMP/dill" python -c "import dill; print('dill', dill.__version__, 'from', dill.__file__)"
     - name: Test with pytest
