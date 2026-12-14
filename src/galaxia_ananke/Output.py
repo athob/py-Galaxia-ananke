@@ -884,7 +884,7 @@ class Output:
         dummy_df = RecordingDataFrame([], columns=export_keys, dtype=float)
         _ = partitioning_rule(dummy_df)
         ebf_df = pd.DataFrame({key: ebf.read(str(ebf_file), f"/{key}") for key in dummy_df.record_of_all_used_keys})
-        new_partition_id = partitioning_rule(ebf_df)
+        new_partition_id = np.asarray(partitioning_rule(ebf_df))
         del ebf_df
         n_stars = len(new_partition_id)
         # a generation may have sampled no star (with a small sampling factor the first ones do not, see the notes): there is then
