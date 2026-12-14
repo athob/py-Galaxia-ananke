@@ -17,6 +17,8 @@ far as the commits of this package and of the backend say.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-14
+
 The first stable release: its interface is stable from here on, Semantic Versioning applies, and a change that breaks it will
 be a new major version. What a user gets: Python 3.9 to 3.14; type hints that type checkers read (`py.typed`) and docstrings
 for everything in the package; a `sampling_factor` that is the sampling factor of the whole survey, whatever its number of
@@ -924,7 +926,8 @@ the work went on: the commits of those months add the partition id to the input 
 output, run several instances of Galaxia in parallel, convert and post-process in several
 threads, improve the metadata, and prepare the documentation, which 0.4.0 describes.
 
-[Unreleased]: https://github.com/athob/py-Galaxia-ananke/compare/v0.8.0...develop
+[Unreleased]: https://github.com/athob/py-Galaxia-ananke/compare/v1.0.0...develop
+[1.0.0]: https://github.com/athob/py-Galaxia-ananke/compare/v0.8.0...v1.0.0
 [0.8.0]: https://github.com/athob/py-Galaxia-ananke/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/athob/py-Galaxia-ananke/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/athob/py-Galaxia-ananke/compare/v0.6.0...v0.6.1
