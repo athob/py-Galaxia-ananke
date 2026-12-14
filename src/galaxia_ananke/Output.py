@@ -876,23 +876,30 @@ class Output:
         The rule is first applied to an empty table to know the columns that it uses, and then to a table of those columns,
         read in the file. The partitions are written in the file, the arrays of stars are put in the order of the partitions
         (the other items of the file are not changed), and the log of the file says that Python changed it.
+
+        A file without stars is only logged: a generation samples the stars of the particles whose expected number of stars, for
+        the generations up to it, crosses a half-integer, so that with a small sampling factor the first generations have few
+        stars, or none.
         """
         dummy_df = RecordingDataFrame([], columns=export_keys, dtype=float)
         _ = partitioning_rule(dummy_df)
         ebf_df = pd.DataFrame({key: ebf.read(str(ebf_file), f"/{key}") for key in dummy_df.record_of_all_used_keys})
         new_partition_id = partitioning_rule(ebf_df)
         del ebf_df
-        ebf.update_ind(str(ebf_file), f'/{cls._partitionid}', new_partition_id)
-        partition_id_sorter = np.argsort(new_partition_id)
-        del new_partition_id
-        gc.collect()
-        n_stars = len(partition_id_sorter)
-        for key in ebf._EbfMap.keys(str(ebf_file)):
-            if key not in [b'/log', b'/center'] and not key.startswith(b'/.'):
-                values = ebf.read(str(ebf_file), key)
-                # only the arrays of stars are reordered: the other items (the descriptions of the isochrones) stay as they are
-                if np.ndim(values) > 0 and len(values) == n_stars:
-                    ebf.update_ind(str(ebf_file), key, values[partition_id_sorter])
+        n_stars = len(new_partition_id)
+        # a generation may have sampled no star (with a small sampling factor the first ones do not, see the notes): there is then
+        # nothing to give a partition to or to reorder, and ebf cannot update an item with an empty array
+        if n_stars > 0:
+            ebf.update_ind(str(ebf_file), f'/{cls._partitionid}', new_partition_id)
+            partition_id_sorter = np.argsort(new_partition_id)
+            del new_partition_id
+            gc.collect()
+            for key in ebf._EbfMap.keys(str(ebf_file)):
+                if key not in [b'/log', b'/center'] and not key.startswith(b'/.'):
+                    values = ebf.read(str(ebf_file), key)
+                    # only the arrays of stars are reordered: the other items (the descriptions of the isochrones) stay as they are
+                    if np.ndim(values) > 0 and len(values) == n_stars:
+                        ebf.update_ind(str(ebf_file), key, values[partition_id_sorter])
         # Update ebf file log to flag that a modification was made
         full_log = str(ebf.read(str(ebf_file), '/log')).rstrip('\n')
         ebf._EbfTable.remove(str(ebf_file), '/log')  # TODO update when a more dedicated routine is available

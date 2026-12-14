@@ -29,7 +29,7 @@ import pytest
 from ..galaxia_ananke._constants import NAME, PARENTPARTICLE_GROUP, PARTITIONING_GROUP, STARCATALOG_GROUP
 from ..galaxia_ananke.__metadata__ import __url__, __version__
 from ..galaxia_ananke.Output import Output
-from .synthetic import log_text, prepared_survey, read_output, write_backend_output
+from .synthetic import log_text, prepared_survey, read_output, star_columns, write_backend_output, write_ebf
 
 
 def read_h5(path):
@@ -177,6 +177,33 @@ def test_the_rule_is_given_an_empty_table_first_to_find_out_which_keys_it_uses_a
     Output._singlethread_redefine_partitions(path, rule, survey.output.export_keys)
     assert [(length, columns) for length, columns, _ in seen] == [(0, sorted(survey.output.export_keys)), (6, ['px'])]
     assert seen[0][2] == [] and 'px' in seen[0][1]
+
+
+def test_a_file_without_stars_is_only_logged_when_the_partitions_are_redefined(tmp_path, monkeypatch):
+    # a generation may sample no star, and ebf cannot update an item with an empty array (it takes the maximum of its indices)
+    survey = prepared_survey(tmp_path, monkeypatch)
+    path, _ = write_backend_output(survey, n_stars=0)[0]
+    ebf.write(str(path), '/other', np.arange(4.0), 'a')
+    Output._singlethread_redefine_partitions(path, odd_or_even_px, survey.output.export_keys)
+    assert all(ebf.read(str(path), f'/{key}').shape == (0,) for key in survey.output.export_keys)
+    assert ebf.read(str(path), '/other').tolist() == [0.0, 1.0, 2.0, 3.0]
+    log = str(ebf.read(str(path), '/log'))
+    assert log.startswith(log_text(0).rstrip('\n')) and f"# Modified by Python's {NAME} v{__version__}," in log
+
+
+def test_a_generation_without_stars_does_not_stop_a_rule_from_giving_the_partitions(tmp_path, monkeypatch):
+    # the first generations have no star when the sampling factor is small: here the first has none and the second has 6
+    survey = prepared_survey(tmp_path, monkeypatch, n_gens=(0, 1))
+    output = survey.output
+    magnitudes = {key for photosystem in output.photosystems for key in photosystem.to_export_keys}
+    for index, n_stars in enumerate((0, 6)):
+        path = output.output_dir / f"{output.output_name}.{survey.n_gens[index]}.ebf"
+        write_ebf(path, star_columns(output.export_keys, n_stars, first=6 * index, magnitudes=magnitudes), log=log_text(index))
+    output.read_galaxia_output(odd_or_even_px, 2, True)
+    assert sorted(output._hdf5s) == [0, 1]
+    for partition, path in output._hdf5s.items():
+        px = read_h5(path)['groups'][STARCATALOG_GROUP]['px']
+        assert sorted(px.tolist()) == ([8.0, 10.0, 12.0] if partition == 0 else [7.0, 9.0, 11.0])
 
 
 if __name__ == '__main__':
