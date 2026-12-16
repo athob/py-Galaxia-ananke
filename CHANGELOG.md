@@ -21,6 +21,7 @@ far as the commits of this package and of the backend say.
 
 - The test job of CI for Python 3.9 runs on `ubuntu-24.04` instead of `ubuntu-22.04`, whose runner
   image GitHub retires in April 2027.
+- The sdist holds `COPYRIGHT` as well as `LICENSE`, and the check of the sdist in CI asks for both.
 
 ### Fixed
 

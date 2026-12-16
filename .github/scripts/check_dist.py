@@ -42,6 +42,7 @@ SDIST_REQUIRED = [  # relative to the directory the sdist unpacks into
     "MANIFEST.in",
     "README.md",
     "LICENSE",
+    "COPYRIGHT",
     ".gitmodules",
     "versioneer.py",
     "src/_build_utils.py",
