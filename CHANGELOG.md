@@ -17,6 +17,11 @@ far as the commits of this package and of the backend say.
 
 ## [Unreleased]
 
+### Changed
+
+- The test job of CI for Python 3.9 runs on `ubuntu-24.04` instead of `ubuntu-22.04`, whose runner
+  image GitHub retires in April 2027.
+
 ## [1.0.0] - 2026-12-14
 
 The first stable release: its interface is stable from here on, Semantic Versioning applies, and a change that breaks it will
