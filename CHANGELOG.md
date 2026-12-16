@@ -26,6 +26,9 @@ far as the commits of this package and of the backend say.
 
 - `RELEASING.md` says that the TestPyPI and PyPI jobs do not wait for each other, where it
   said that PyPI comes after TestPyPI.
+- The README no longer says that `pip install . --no-cache-dir` "may be necessary due to some dependencies issues"
+  any more: it points to the section on a wheel built before, which tells when the cache of `pip` matters. A commented-out warning against installing from a ZIP archive is removed: the installation
+  clones the backend when the sources are not a git repository.
 
 ## [1.0.0] - 2026-12-14
 

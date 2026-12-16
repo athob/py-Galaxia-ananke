@@ -36,9 +36,7 @@ cd py-Galaxia-ananke
 pip install .
 ```
 
-Please note that the command with flag `pip install . --no-cache-dir` may be necessary due to some dependencies issues.
-
-<!-- ***Warning: DO NOT download the repository as a ZIP archive with intention to install it this way, the installation requires the git set up of the repository to propertly install its submodule dependencies.*** -->
+If you install into a second environment, `pip` may reuse a wheel that it built and cached for another one, which has no backend: see [Installed with uv, or from a wheel built before](#installed-with-uv-or-from-a-wheel-built-before) for what to do then.
 
 After installation, the module can be imported in Python under the name `galaxia_ananke` and be ran as such.
 
