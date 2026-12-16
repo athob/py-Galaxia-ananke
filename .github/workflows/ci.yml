@@ -240,7 +240,7 @@ jobs:
 
   promote:
     name: Promote develop to stable
-    # Only for a push to develop, and only once lint and the tests have passed.
+    # Only for a push to develop, and only once the lints and the tests have passed.
     # This is a fast-forward by construction: git refuses to push SHA to stable
     # unless stable is an ancestor of SHA, so stable is always exactly a commit
     # that passed CI, and no merge commit (or git identity) is ever needed.
