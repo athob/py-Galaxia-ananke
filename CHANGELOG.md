@@ -472,11 +472,6 @@ prepared with.
   latest wheel of `h5py` for 3.15 and the latest release of `dill`, tries that `dill` on 3.15, and when both are there it says so,
   once, on [issue 9](https://github.com/athob/py-Galaxia-ananke/issues/9). It is a file of its own, with its test
   (`test_python_315_probe.py`): both are deleted when 3.15 is supported, and a test says so.
-- A generation of the backend that sampled no star no longer stops a `partitioning_rule`: the redefinition of the partitions
-  failed on its file with `ValueError: zero-size array to reduction operation maximum which has no identity`, from `ebf`, which
-  cannot update an item with an empty array. The file is only logged now. With a small sampling factor the first generations
-  sample few stars or none (a generation takes the stars of the particles whose expected number of stars, over the generations up
-  to it, crosses a half-integer), so that the runs that did not fail had enough sampling for their first generation.
 - The package works with pandas 3: the points and the values of the dead stars of an isochrone are copies of what pandas gives (with
   copy-on-write, which pandas 3 always has, those are read-only views, and they are changed in place), and the partitions are
   shared between the processes without the `inplace` keyword, which pandas 3.1 deprecates.
@@ -716,6 +711,11 @@ prepared with.
   scale: they are, as the backend writes them, but the last conversions of the post-processing turn them into K and solar
   luminosities, which the files and the catalogue hold. They say "Surface temperature in Kelvin" and "Stellar luminosity in
   solar luminosities".
+- A generation of the backend that sampled no star no longer stops a `partitioning_rule`: the redefinition of the partitions
+  failed on its file with `ValueError: zero-size array to reduction operation maximum which has no identity`, from `ebf`, which
+  cannot update an item with an empty array. The file is only logged now. With a small sampling factor the first generations
+  sample few stars or none (a generation takes the stars of the particles whose expected number of stars, over the generations up
+  to it, crosses a half-integer), so that the runs that did not fail had enough sampling for their first generation.
 
 ## [0.8.0] - 2026-08-10
 
