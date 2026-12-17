@@ -3,7 +3,7 @@
 [![PyPI - Version](https://img.shields.io/pypi/v/galaxia_ananke)](https://pypi.org/project/galaxia-ananke/)
 [![CI](https://github.com/athob/py-Galaxia-ananke/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/athob/py-Galaxia-ananke/actions/workflows/ci.yml)
 [![Documentation Status](https://readthedocs.org/projects/py-galaxia-ananke/badge/?version=latest)](https://py-galaxia-ananke.readthedocs.io/en/latest/?badge=latest)
-[![DOI](https://zenodo.org/badge/501369954.svg)](https://zenodo.org/badge/latestdoi/501369954)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.13942945.svg)](https://doi.org/10.5281/zenodo.13942945)
 [![License](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](https://github.com/athob/py-Galaxia-ananke/blob/main/LICENSE)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17109/badge)](https://www.bestpractices.dev/projects/17109)
 [![Slack](https://img.shields.io/badge/slack-chat-green.svg)](https://join.slack.com/t/ananke-users/shared_invite/zt-37wmyn7ki-kmroxUul2W_VdFlEt0qCig)
