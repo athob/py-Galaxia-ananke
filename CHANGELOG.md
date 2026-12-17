@@ -17,6 +17,8 @@ far as the commits of this package and of the backend say.
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-17
+
 ### Changed
 
 - The test job of CI for Python 3.9 runs on `ubuntu-24.04` instead of `ubuntu-22.04`, whose runner
@@ -942,7 +944,8 @@ the work went on: the commits of those months add the partition id to the input 
 output, run several instances of Galaxia in parallel, convert and post-process in several
 threads, improve the metadata, and prepare the documentation, which 0.4.0 describes.
 
-[Unreleased]: https://github.com/athob/py-Galaxia-ananke/compare/v1.0.0...develop
+[Unreleased]: https://github.com/athob/py-Galaxia-ananke/compare/v1.0.1...develop
+[1.0.1]: https://github.com/athob/py-Galaxia-ananke/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/athob/py-Galaxia-ananke/compare/v0.8.0...v1.0.0
 [0.8.0]: https://github.com/athob/py-Galaxia-ananke/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/athob/py-Galaxia-ananke/compare/v0.6.1...v0.7.0
