@@ -1020,3 +1020,16 @@ def test_contributing_says_vaex_is_pinned_if_it_is():
     # the day the pin becomes a range, the guide has to stop saying so
     pinned = re.search(r"['\"]vaex==[\d.]+['\"]", read("setup.py")) is not None
     assert ("vaex is pinned to one version" in prose("CONTRIBUTING.md")) == pinned
+
+
+def test_editorconfig_asks_of_json_files_the_indent_that_zenodo_json_has():
+    # the one JSON file of the repository: what .editorconfig asks of JSON (its default, unless a section for JSON says
+    # otherwise) is what the file is written with
+    indent = min(len(line) - len(line.lstrip(" ")) for line in read(".zenodo.json").splitlines() if line.startswith(" "))
+    sections = re.findall(r"^\[([^\]]+)\]\n((?:(?!\[).*\n)*)", read(".editorconfig"), flags=re.MULTILINE)
+    asked = None
+    for header, body in sections:
+        size = re.search(r"^indent_size = (\d+)", body, flags=re.MULTILINE)
+        if size and (header == "*" or "json" in header):
+            asked = int(size.group(1))
+    assert asked == indent
