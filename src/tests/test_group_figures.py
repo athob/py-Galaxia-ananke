@@ -20,21 +20,27 @@ repository, and to say what the code that writes the files writes: the names tha
 against the table of the README that it illustrates, so that when the files change the figure does not keep saying what they were.
 When a change of the script makes these tests fail, the script has to be run again.
 """
+import collections
 import importlib.util
 import pathlib
 import re
 import sys
 import xml.etree.ElementTree
 
-from ..galaxia_ananke import Output
+import h5py
+import numpy as np
+
+from ..galaxia_ananke import Input, Output
 from ..galaxia_ananke import _constants
+from . import synthetic
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 STATIC = ROOT / "docs" / "source" / "_static"
 README = (ROOT / "README.md").read_text(encoding="utf-8")
 NUMBER = r"-?\d+(?:\.\d+)?"
 STARCATALOG = "group_starcatalog.svg"
-HEIGHT = {STARCATALOG: 220}     # the height that a figure is not to go over: the figures are 680 wide, and not so tall that one takes the screen
+PARENTPARTICLES = "group_parentparticles.svg"
+HEIGHT = {STARCATALOG: 220, PARENTPARTICLES: 290}     # the height that a figure is not to go over: the figures are 680 wide, and not so tall that one takes the screen
 
 
 def load_generator():
@@ -68,7 +74,7 @@ def starcatalog_table():
 # -- all the figures ---------------------------------------------------------------------------------------------------------------
 
 def test_the_figures_that_the_script_draws_are_the_figures_of_the_documentation():
-    assert sorted(GENERATED) == [STARCATALOG] == sorted(path.name for path in STATIC.glob("group_*.svg"))
+    assert sorted(GENERATED) == [PARENTPARTICLES, STARCATALOG] == sorted(path.name for path in STATIC.glob("group_*.svg"))
 
 
 def test_each_figure_of_the_repository_is_what_the_script_draws():
@@ -153,3 +159,122 @@ def test_the_figure_of_the_catalogue_is_named_after_its_group_and_is_in_the_read
     caption = re.search(r"^\*(Where the columns of StarCatalog come from\. .*)\*$", README, flags=re.MULTILINE)
     assert caption and README.index(link) < caption.start() < table
     assert all(title in caption.group(1) for title in ("particles", "synthesis", "isochrones", "assembly"))
+
+
+# -- ParentParticles ---------------------------------------------------------------------------------------------------------------
+
+def toy_file_of_the_code(tmp_path, monkeypatch):
+    """The group ParentParticles of the file of the partition of the figure, as the code makes it from the stars of the toy of the
+    script: its stars are written as the backend writes them, and the catalogue is made from them and post-processed."""
+    stars = [(parent, partition, mass) for parent, toy in enumerate(GENERATOR.TOY_PARENTS) for _, _, partition, mass in toy]
+    n = len(GENERATOR.TOY_PARENTS)
+    monkeypatch.setattr(synthetic, "kernels", lambda: np.tile([1.0, 2.0], (n, 1)))
+    particles = {"age": np.full(n, 9.5), "feh": np.full(n, -0.5), "massinit": np.full(n, 1000.0),
+                 "pos3": np.arange(3.0 * n).reshape(n, 3), "vel3": np.arange(3.0 * n).reshape(n, 3) / 2}
+    survey = synthetic.prepared_survey(tmp_path, monkeypatch, input_particles=particles)
+    synthetic.write_backend_output(survey, n_stars=len(stars), parents=[parent for parent, _, _ in stars],
+                                   partitions=[partition for _, partition, _ in stars], minit=[mass for _, _, mass in stars])
+    survey.output.read_galaxia_output(None, 1, True)
+    survey.output.post_process_output()
+    with h5py.File(survey.output._hdf5s[GENERATOR.FILE_PARTITION], "r") as f5:
+        group = f5[_constants.PARENTPARTICLE_GROUP]
+        return {key: group[key][...] for key in group}
+
+
+def test_the_parents_and_the_statistics_of_the_figure_are_those_that_the_code_makes_for_the_stars_of_the_toy(tmp_path, monkeypatch):
+    made = toy_file_of_the_code(tmp_path, monkeypatch)
+    parents = GENERATOR.parents_of_the_file()
+    assert made["parentid"].tolist() == parents == [0, 1, 2]
+    for name in ("star_count", "minit_sum", "parent_partition_count", "parent_star_count", "parent_minit_sum"):
+        np.testing.assert_allclose(made[name], [GENERATOR.parent_statistics(parent)[name] for parent in parents], err_msg=name)
+
+
+def test_the_datasets_of_the_figure_are_those_of_the_group_that_the_code_writes_with_the_kernels_last_of_the_input_ones(tmp_path, monkeypatch):
+    made = toy_file_of_the_code(tmp_path, monkeypatch)
+    statistics = [name for _, names in GENERATOR.PARENT_STATISTICS for name in names]
+    assert set(made) == {"parentid"} | set(GENERATOR.INPUT_DATASETS) | set(statistics)
+    assert set(GENERATOR.INPUT_DATASETS) == Input._required_keys_in_particles | {Input._kernels} and GENERATOR.INPUT_DATASETS[-1] == "h_cubic"
+    shown = [name for sentence in sentences(committed(PARENTPARTICLES)) for name in sentence.split()]
+    for name in ["parentid"] + GENERATOR.INPUT_DATASETS + statistics:
+        assert name in shown
+    assert [name for name in shown if name in statistics] == statistics            # (in the order that the rows have)
+
+
+def test_the_statistics_in_the_figure_are_the_ones_of_this_file_then_those_of_all_the_partitions_each_with_a_label_that_reads_upwards():
+    assert [kind for kind, _ in GENERATOR.PARENT_STATISTICS] == ["this", "all"]
+    assert GENERATOR.PARENT_STATISTICS[0][1] == ["star_count", "minit_sum"]
+    assert GENERATOR.PARENT_STATISTICS[1][1] == ["parent_partition_count", "parent_star_count", "parent_minit_sum"]
+    svg = committed(PARENTPARTICLES)
+    assert svg.count('class="band s0"') == 2 and svg.count('class="out"') == 3        # (the bands of the rows, in the color of their label's group)
+    assert GENERATOR.GROUP_LABELS == {"this": ["in this", "file"], "all": ["in all the", "partitions"]}
+    bands = {"this": [(float(y), float(h)) for y, h in re.findall(r'class="band s0" x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="([\d.]+)"', svg)],
+             "all": [(float(y), float(h)) for y, h in re.findall(r'class="out" x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="([\d.]+)"', svg)]}
+    labels = re.findall(r'<text class="ts vert" transform="rotate\(-90 ([\d.]+) ([\d.]+)\)" x="[\d.]+" y="[\d.]+" text-anchor="middle">([^<]+)</text>', svg)
+    assert [label for _, _, label in labels] == ["in this", "file", "in all the", "partitions"]
+    for kind, names in (("this", labels[:2]), ("all", labels[2:])):
+        top, bottom = min(y for y, _ in bands[kind]), max(y + h for y, h in bands[kind])
+        assert all(abs(float(middle) - (top + bottom) / 2) < 0.1 for _, middle, _ in names)       # (each label is centered on the rows of its band)
+        assert len(bands[kind]) == len(GENERATOR.PARENT_STATISTICS[kind != "this"][1])
+
+
+def test_the_numbers_of_the_figure_are_the_statistics_of_the_toy():
+    texts = sentences(committed(PARENTPARTICLES))
+    for parent in GENERATOR.parents_of_the_file():
+        for name, value in GENERATOR.parent_statistics(parent).items():
+            assert (str(value) if isinstance(value, int) else f"{value:.1f}") in texts
+    assert {"2.0", "2.1", "3.3", "3.5", "6.2", "4.1"} <= set(texts)                 # (worked out by hand from the toy)
+
+
+def test_the_parent_that_has_no_star_in_the_partition_of_the_file_is_drawn_and_said_not_to_be_in_it():
+    toy = GENERATOR.TOY_PARENTS
+    assert len(toy) == 4 and GENERATOR.parents_of_the_file() == [0, 1, 2]
+    assert all(partition != GENERATOR.FILE_PARTITION for _, _, partition, _ in toy[3])
+    svg = committed(PARENTPARTICLES)
+    assert svg.count('class="ring"') == len(toy) + 1                              # (a kernel for each parent, the absent one too, and the legend's)
+    texts = sentences(svg)
+    assert "not in this file:" in texts and f"partition {GENERATOR.FILE_PARTITION}" in texts and f"file of partition {GENERATOR.FILE_PARTITION}" in texts
+
+
+def test_the_stars_of_the_toy_have_the_partitions_that_the_figure_colors_and_the_legend_says_what_the_signs_are():
+    partitions = {partition for toy in GENERATOR.TOY_PARENTS for _, _, partition, _ in toy}
+    legend = {kind: what for kind, what, _ in GENERATOR.PARENT_LEGEND}
+    assert partitions == {0, 1, 2} == set(legend["stars"]) and list(legend) == ["particle", "stars", "mass"]
+    svg = committed(PARENTPARTICLES)
+    assert sum(len(toy) for toy in GENERATOR.TOY_PARENTS) + 3 == len(re.findall(r'<circle class="s\d"', svg))      # (the stars, and the legend's)
+    assert sentences(svg)[-7:] == ["parent particle and its kernel", "0", "1", "2", "mock stars, by partition", "1.2", "their initial mass"]
+
+
+def test_the_lines_of_the_table_cross_the_column_of_the_labels_only_where_a_group_of_rows_begins_or_ends():
+    svg = committed(PARENTPARTICLES)
+    lines = [(float(x1), float(y1), float(x2)) for x1, y1, x2, y2 in
+             re.findall(r'<line class="axis" x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)"/>', svg) if y1 == y2]
+    bands = [(float(y), float(h)) for y, h in re.findall(r'class="(?:band s0|out)" x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="([\d.]+)"', svg)][:5]
+    first, last = bands[0][0], bands[-1][0] + bands[-1][1]
+    group_edges = {first, bands[2][0], last}                       # (the top of the first group, where the second begins, the bottom of the second)
+    assert len({x2 for _, _, x2 in lines}) == 1 and len(lines) == 8                         # (the table has 7 rows: 8 lines, all as long)
+    crossing = {y for x1, y, _ in lines if x1 == 10.0}
+    assert crossing == group_edges and {x1 for x1, _, _ in lines} == {10.0, 40.0}
+    label_x = [float(x) for x in re.findall(r'<text class="ts vert" transform="rotate\(-90 ([\d.]+)', svg)]
+    assert all(10 < x < 40 for x in label_x)                         # (the labels are in the column that the other lines do not enter)
+
+
+def test_each_mock_star_is_labeled_with_its_initial_mass_and_the_legend_says_so():
+    root = xml.etree.ElementTree.fromstring(committed(PARENTPARTICLES))
+    labels = ["".join(text.itertext()) for text in root.iter() if text.tag.endswith("}text") and text.get("class") == "ts tiny"]
+    masses = [f"{mass:.1f}" for toy in GENERATOR.TOY_PARENTS for _, _, _, mass in toy]
+    assert collections.Counter(labels) == collections.Counter(masses + [f"{legend:.1f}" for kind, legend, _ in GENERATOR.PARENT_LEGEND if kind == "mass"])
+
+
+def test_the_figure_of_the_parents_is_in_the_readme_after_the_group_is_described_before_the_next_with_a_caption():
+    link = f"https://raw.githubusercontent.com/athob/py-Galaxia-ananke/main/docs/source/_static/{PARENTPARTICLES})"
+    assert README.count(link) == 1 and _constants.PARENTPARTICLE_GROUP == "ParentParticles"
+    start, end = README.index("**ParentParticles.**"), README.index("**Partitioning and the attributes.**")
+    assert start < README.index("`parent_minit_sum` of their initial masses.") < README.index(link) < end
+    caption = re.search(r"^\*(A toy example of ParentParticles, for the file of partition 0\. .*)\*$", README, flags=re.MULTILINE)
+    assert caption and README.index(link) < caption.start() < end
+    assert "Three of them have a star in partition 0 and are in the file; the fourth has none and is not" in caption.group(1)
+    for said in ("Four parent particles (the dotted centers)", "with their kernels (dashed) and the mock stars that they made",
+                 "labeled with their initial mass in solar masses"):
+        assert said in caption.group(1)                                              # (what the legend of the figure says of its signs)
+    here = [mass for _, _, partition, mass in GENERATOR.TOY_PARENTS[0] if partition == GENERATOR.FILE_PARTITION]
+    assert f"for the first parent, {' + '.join(f'{mass:.1f}' for mass in here)} = {sum(here):.1f}" in caption.group(1)

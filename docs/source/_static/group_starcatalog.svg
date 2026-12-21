@@ -150,6 +150,10 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 .o{fill:none;stroke-width:1.2}
 .opt rect{stroke-dasharray:4 3}
 .sw-opt{stroke-dasharray:4 3}
+.band{fill-opacity:0.14}
+.band.s0{stroke:none}
+.tiny{font-size:10px}
+.vert{font-size:11px}
 </style>
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M2 1L8 5L2 9" fill="none" stroke="#5F5E5A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
 <rect class="bg" x="0.5" y="0.5" width="679" height="201" rx="10"/>

@@ -1,0 +1,258 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 271" role="img" aria-labelledby="title desc">
+<title id="title">The group ParentParticles of the file of a partition, with a toy example</title>
+<desc id="desc">A toy example of the group ParentParticles in the file of partition 0: four parent particles, in the order of the input, each with its kernel and the mock stars that it made, colored by their partition and labeled with their initial mass. The three parents that have a star in partition 0 are in the file, and the fourth is not. The group has a dataset for each row of a table with an element for each parent of the file: its index, what the input says of it, the number of its stars in this file and the sum of their initial masses, and over all the partitions the number of partitions that have stars of the parent, the number of its stars and the sum of their initial masses.</desc>
+<style>
+text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.th{font-size:14px;font-weight:500}
+.ts{font-size:12px}
+.ann{paint-order:stroke;stroke-width:3px;stroke-linejoin:round}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+.axis{stroke-width:0.5}
+.edge{stroke-width:0.5;stroke-dasharray:3 3}
+.dot{stroke-width:1}
+.arr{stroke-width:1.5;fill:none;marker-end:url(#arrow)}
+.dash{stroke-width:1;stroke-dasharray:4 3;fill:none;marker-end:url(#arrow)}
+.knob rect{stroke-dasharray:4 3}
+.sw-knob{stroke-dasharray:4 3}
+.out{fill-opacity:0.12}
+.hull{fill-opacity:0.08}
+.tri{stroke-width:0.8;fill:none}
+.ring{stroke-width:0.8;stroke-dasharray:4 3;fill:none}
+.ray{stroke-width:1.2;stroke-dasharray:5 3;fill:none}
+.ghost{stroke-width:1}
+.observer{stroke-width:1}
+.fin{fill:none;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.thin{fill:none;stroke-width:1.2;stroke-linejoin:round}
+.query{fill:none;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+.bg{fill:#ffffff;stroke:#d3d1c7}
+.th{fill:#1a1a1a}
+.ts{fill:#666666}
+.ann{stroke:#ffffff}
+.axis{stroke:#c2c2c2}
+.edge{stroke:#666666}
+.gray rect{fill:#F1EFE8;stroke:#5F5E5A}
+.gray .th{fill:#444441}
+.gray .ts{fill:#5F5E5A}
+.purple rect{fill:#EEEDFE;stroke:#534AB7}
+.purple .th{fill:#3C3489}
+.purple .ts{fill:#534AB7}
+.knob rect{fill:#ffffff;stroke:#5F5E5A}
+.knob .th{fill:#1a1a1a}
+.knob .ts{fill:#666666}
+.arr{stroke:#5F5E5A}
+.dash{stroke:#5F5E5A}
+#arrow path{stroke:#5F5E5A}
+.sw-gray{fill:#F1EFE8;stroke:#5F5E5A}
+.sw-purple{fill:#EEEDFE;stroke:#534AB7}
+.sw-knob{fill:#ffffff;stroke:#5F5E5A}
+.out{fill:#666666;stroke:none}
+.hull{fill:#666666;stroke:none}
+.dot{fill:#ffffff;stroke:#1a1a1a}
+.query{stroke:#1a1a1a}
+.tri{stroke:#666666}
+.ring{stroke:#666666}
+.ray{stroke:#1a1a1a}
+.ghost{fill:none;stroke:#666666}
+.observer{fill:#1a1a1a;stroke:#ffffff}
+.b0{stroke:#257de0}
+.b1{stroke:#f47230}
+.b2{stroke:#00b894}
+.b3{stroke:#f2a600}
+.b4{stroke:#ee7fac}
+.b5{stroke:#6a4ce2}
+.s0{fill:#257de0;stroke:#257de0}
+.s1{fill:#f47230;stroke:#f47230}
+.s2{fill:#00b894;stroke:#00b894}
+.s3{fill:#f2a600;stroke:#f2a600}
+.s4{fill:#ee7fac;stroke:#ee7fac}
+.s5{fill:#6a4ce2;stroke:#6a4ce2}
+@media (prefers-color-scheme:dark){
+.bg{fill:#0d1117;stroke:#30363d}
+.th{fill:#efefef}
+.ts{fill:#9c9c9c}
+.ann{stroke:#0d1117}
+.axis{stroke:#474747}
+.edge{stroke:#9c9c9c}
+.gray rect{fill:#444441;stroke:#B4B2A9}
+.gray .th{fill:#D3D1C7}
+.gray .ts{fill:#B4B2A9}
+.purple rect{fill:#3C3489;stroke:#AFA9EC}
+.purple .th{fill:#CECBF6}
+.purple .ts{fill:#AFA9EC}
+.knob rect{fill:#0d1117;stroke:#B4B2A9}
+.knob .th{fill:#efefef}
+.knob .ts{fill:#9c9c9c}
+.arr{stroke:#B4B2A9}
+.dash{stroke:#B4B2A9}
+#arrow path{stroke:#B4B2A9}
+.sw-gray{fill:#444441;stroke:#B4B2A9}
+.sw-purple{fill:#3C3489;stroke:#AFA9EC}
+.sw-knob{fill:#0d1117;stroke:#B4B2A9}
+.out{fill:#9c9c9c;stroke:none}
+.hull{fill:#9c9c9c;stroke:none}
+.dot{fill:#0d1117;stroke:#efefef}
+.query{stroke:#efefef}
+.tri{stroke:#9c9c9c}
+.ring{stroke:#9c9c9c}
+.ray{stroke:#efefef}
+.ghost{fill:none;stroke:#9c9c9c}
+.observer{fill:#efefef;stroke:#0d1117}
+.b0{stroke:#338ced}
+.b1{stroke:#e76624}
+.b2{stroke:#00a888}
+.b3{stroke:#d28e05}
+.b4{stroke:#e24d8b}
+.b5{stroke:#9887ef}
+.s0{fill:#338ced;stroke:#338ced}
+.s1{fill:#e76624;stroke:#e76624}
+.s2{fill:#00a888;stroke:#00a888}
+.s3{fill:#d28e05;stroke:#d28e05}
+.s4{fill:#e24d8b;stroke:#e24d8b}
+.s5{fill:#9887ef;stroke:#9887ef}
+}
+.mt{font-family:"STIX Two Math","Cambria Math","Latin Modern Math","Times New Roman",Times,serif}
+.mi{font-style:italic}
+.sign{font-size:30px}
+.stp .th{font-size:13px}
+.frame{fill:none;stroke-width:1.5;stroke-dasharray:1.5 4.5;stroke-linecap:round}
+.win{fill-opacity:0.2;stroke-width:0.5}
+.pale{fill-opacity:0.08;stroke-width:0.5}
+.teal rect{fill:#E1F5EE;stroke:#0F6E56}
+.teal .th{fill:#085041}
+.teal .ts{fill:#0F6E56}
+.sw-teal{fill:#E1F5EE;stroke:#0F6E56}
+.amber rect{fill:#FAEEDA;stroke:#BA7517}
+.amber .th{fill:#633806}
+.amber .ts{fill:#BA7517}
+.sw-amber{fill:#FAEEDA;stroke:#BA7517}
+.pink rect{fill:#FBEAF0;stroke:#993556}
+.pink .th{fill:#72243E}
+.pink .ts{fill:#993556}
+.sw-pink{fill:#FBEAF0;stroke:#993556}
+.frame{stroke:#534AB7}
+.frame-title{fill:#3C3489}
+@media (prefers-color-scheme:dark){
+.teal rect{fill:#085041;stroke:#5DCAA5}
+.teal .th{fill:#9FE1CB}
+.teal .ts{fill:#5DCAA5}
+.sw-teal{fill:#085041;stroke:#5DCAA5}
+.amber rect{fill:#633806;stroke:#EF9F27}
+.amber .th{fill:#FAC775}
+.amber .ts{fill:#EF9F27}
+.sw-amber{fill:#633806;stroke:#EF9F27}
+.pink rect{fill:#72243E;stroke:#ED93B1}
+.pink .th{fill:#F4C0D1}
+.pink .ts{fill:#ED93B1}
+.sw-pink{fill:#72243E;stroke:#ED93B1}
+.frame{stroke:#AFA9EC}
+.frame-title{fill:#CECBF6}
+}
+.o{fill:none;stroke-width:1.2}
+.opt rect{stroke-dasharray:4 3}
+.sw-opt{stroke-dasharray:4 3}
+.band{fill-opacity:0.14}
+.band.s0{stroke:none}
+.tiny{font-size:10px}
+.vert{font-size:11px}
+</style>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M2 1L8 5L2 9" fill="none" stroke="#5F5E5A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect class="bg" x="0.5" y="0.5" width="679" height="270" rx="10"/>
+<text class="th" x="10" y="24" text-anchor="start">file of partition 0</text>
+<text class="ts" x="10" y="40" text-anchor="start">the parents, in the order</text>
+<text class="ts" x="10" y="54" text-anchor="start">of the input</text>
+<circle class="ring" cx="269.0" cy="40" r="30"/>
+<circle class="s0" cx="257.0" cy="33" r="4.5" stroke-width="0.5"/>
+<text class="ts tiny" x="250.0" y="36.5" text-anchor="end">1.2</text>
+<circle class="s0" cx="279.0" cy="28" r="4.5" stroke-width="0.5"/>
+<text class="ts tiny" x="286.0" y="31.5" text-anchor="start">0.8</text>
+<circle class="s1" cx="271.0" cy="54" r="4.5" stroke-width="0.5"/>
+<text class="ts tiny" x="278.0" y="57.5" text-anchor="start">1.5</text>
+<circle class="observer" cx="269.0" cy="40" r="2.5"/>
+<circle class="ring" cx="383.0" cy="40" r="30"/>
+<circle class="s0" cx="369.0" cy="45" r="4.5" stroke-width="0.5"/>
+<text class="ts tiny" x="362.0" y="48.5" text-anchor="end">2.1</text>
+<circle class="s1" cx="390.0" cy="47" r="4.5" stroke-width="0.5"/>
+<text class="ts tiny" x="397.0" y="50.5" text-anchor="start">0.9</text>
+<circle class="s4" cx="400.0" cy="35" r="4.5" stroke-width="0.5"/>
+<text class="ts tiny" x="407.0" y="38.5" text-anchor="start">1.4</text>
+<circle class="s4" cx="380.0" cy="23" r="4.5" stroke-width="0.5"/>
+<text class="ts tiny" x="373.0" y="26.5" text-anchor="end">1.1</text>
+<circle class="s4" cx="383.0" cy="57" r="4.5" stroke-width="0.5"/>
+<text class="ts tiny" x="390.0" y="60.5" text-anchor="start">0.7</text>
+<circle class="observer" cx="383.0" cy="40" r="2.5"/>
+<circle class="ring" cx="497.0" cy="40" r="30"/>
+<circle class="s0" cx="480.0" cy="36" r="4.5" stroke-width="0.5"/>
+<text class="ts tiny" x="473.0" y="39.5" text-anchor="end">0.6</text>
+<circle class="s0" cx="495.0" cy="51" r="4.5" stroke-width="0.5"/>
+<text class="ts tiny" x="488.0" y="54.5" text-anchor="end">1.7</text>
+<circle class="s0" cx="511.0" cy="30" r="4.5" stroke-width="0.5"/>
+<text class="ts tiny" x="518.0" y="33.5" text-anchor="start">1.0</text>
+<circle class="s4" cx="504.0" cy="55" r="4.5" stroke-width="0.5"/>
+<text class="ts tiny" x="511.0" y="58.5" text-anchor="start">0.8</text>
+<circle class="observer" cx="497.0" cy="40" r="2.5"/>
+<circle class="ring" cx="611.0" cy="40" r="30"/>
+<circle class="s1" cx="601.0" cy="40" r="4.5" stroke-width="0.5"/>
+<text class="ts tiny" x="594.0" y="43.5" text-anchor="end">1.3</text>
+<circle class="s4" cx="622.0" cy="46" r="4.5" stroke-width="0.5"/>
+<text class="ts tiny" x="629.0" y="49.5" text-anchor="start">1.0</text>
+<circle class="observer" cx="611.0" cy="40" r="2.5"/>
+<text class="ts" x="611.0" y="90" text-anchor="middle">not in this file:</text>
+<text class="ts" x="611.0" y="104" text-anchor="middle">no star of</text>
+<text class="ts" x="611.0" y="118" text-anchor="middle">partition 0</text>
+<line class="axis" x1="40" y1="84" x2="554" y2="84"/>
+<text class="ts m" x="204" y="99" text-anchor="end" xml:space="preserve">parentid</text>
+<text class="ts" x="269.0" y="99" text-anchor="middle">0</text>
+<text class="ts" x="383.0" y="99" text-anchor="middle">1</text>
+<text class="ts" x="497.0" y="99" text-anchor="middle">2</text>
+<line class="axis" x1="40" y1="105" x2="554" y2="105"/>
+<text class="ts" x="204" y="120" text-anchor="end">from the input</text>
+<text class="ts m" x="383.0" y="120" text-anchor="middle" xml:space="preserve">pos3  vel3  massinit  age  feh  h_cubic</text>
+<rect class="band s0" x="10" y="126" width="544" height="21"/>
+<line class="axis" x1="10" y1="126" x2="554" y2="126"/>
+<text class="ts m" x="204" y="141" text-anchor="end" xml:space="preserve">star_count</text>
+<text class="ts" x="269.0" y="141" text-anchor="middle">2</text>
+<text class="ts" x="383.0" y="141" text-anchor="middle">1</text>
+<text class="ts" x="497.0" y="141" text-anchor="middle">3</text>
+<rect class="band s0" x="10" y="147" width="544" height="21"/>
+<line class="axis" x1="40" y1="147" x2="554" y2="147"/>
+<text class="ts m" x="204" y="162" text-anchor="end" xml:space="preserve">minit_sum</text>
+<text class="ts" x="269.0" y="162" text-anchor="middle">2.0</text>
+<text class="ts" x="383.0" y="162" text-anchor="middle">2.1</text>
+<text class="ts" x="497.0" y="162" text-anchor="middle">3.3</text>
+<rect class="out" x="10" y="168" width="544" height="21"/>
+<line class="axis" x1="10" y1="168" x2="554" y2="168"/>
+<text class="ts m" x="204" y="183" text-anchor="end" xml:space="preserve">parent_partition_count</text>
+<text class="ts" x="269.0" y="183" text-anchor="middle">2</text>
+<text class="ts" x="383.0" y="183" text-anchor="middle">3</text>
+<text class="ts" x="497.0" y="183" text-anchor="middle">2</text>
+<rect class="out" x="10" y="189" width="544" height="21"/>
+<line class="axis" x1="40" y1="189" x2="554" y2="189"/>
+<text class="ts m" x="204" y="204" text-anchor="end" xml:space="preserve">parent_star_count</text>
+<text class="ts" x="269.0" y="204" text-anchor="middle">3</text>
+<text class="ts" x="383.0" y="204" text-anchor="middle">5</text>
+<text class="ts" x="497.0" y="204" text-anchor="middle">4</text>
+<rect class="out" x="10" y="210" width="544" height="21"/>
+<line class="axis" x1="40" y1="210" x2="554" y2="210"/>
+<text class="ts m" x="204" y="225" text-anchor="end" xml:space="preserve">parent_minit_sum</text>
+<text class="ts" x="269.0" y="225" text-anchor="middle">3.5</text>
+<text class="ts" x="383.0" y="225" text-anchor="middle">6.2</text>
+<text class="ts" x="497.0" y="225" text-anchor="middle">4.1</text>
+<text class="ts vert" transform="rotate(-90 21 147.0)" x="21" y="147.0" text-anchor="middle">in this</text>
+<text class="ts vert" transform="rotate(-90 35 147.0)" x="35" y="147.0" text-anchor="middle">file</text>
+<line class="axis" x1="40" y1="126" x2="40" y2="168"/>
+<text class="ts vert" transform="rotate(-90 21 199.5)" x="21" y="199.5" text-anchor="middle">in all the</text>
+<text class="ts vert" transform="rotate(-90 35 199.5)" x="35" y="199.5" text-anchor="middle">partitions</text>
+<line class="axis" x1="40" y1="168" x2="40" y2="231"/>
+<line class="axis" x1="10" y1="231" x2="554" y2="231"/>
+<circle class="ring" cx="22" cy="254" r="8"/><circle class="observer" cx="22" cy="254" r="2"/>
+<text class="ts" x="38" y="259" text-anchor="start">parent particle and its kernel</text>
+<circle class="s0" cx="234" cy="254" r="5" stroke-width="0.5"/>
+<text class="ts" x="242" y="259" text-anchor="start">0</text>
+<circle class="s1" cx="258" cy="254" r="5" stroke-width="0.5"/>
+<text class="ts" x="266" y="259" text-anchor="start">1</text>
+<circle class="s4" cx="282" cy="254" r="5" stroke-width="0.5"/>
+<text class="ts" x="290" y="259" text-anchor="start">2</text>
+<text class="ts" x="310" y="259" text-anchor="start">mock stars, by partition</text>
+<text class="ts tiny" x="465" y="257" text-anchor="start">1.2</text>
+<text class="ts" x="486" y="259" text-anchor="start">their initial mass</text>
+</svg>

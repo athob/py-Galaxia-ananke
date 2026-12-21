@@ -23,6 +23,9 @@ far as the commits of this package and of the backend say.
   to a star (the particle, the stellar population synthesis, the isochrones and the catalogue assembly). A script,
   `docs/make_group_figures.py`, draws it from the names that the code gives, and tests check it against the code and against
   the table that it illustrates.
+- A figure of the group `ParentParticles` of the HDF5 files in the README, with a toy example: four parent particles and their
+  stars, the parents that are in the file of one partition and the statistics of their stars in that partition and in all of them.
+  Tests check its numbers against the group that the code makes from the stars of the toy.
 
 ## [1.0.1] - 2026-12-17
 
