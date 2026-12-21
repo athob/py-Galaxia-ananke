@@ -199,9 +199,9 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 <text class="ts" x="575.0" y="194" text-anchor="middle" xml:space="preserve">0.00</text>
 <line class="axis" x1="40" y1="200" x2="650" y2="200"/>
 <text class="ts m" x="192" y="215" text-anchor="end" xml:space="preserve">effective_wavelength</text>
-<text class="ts" x="275.0" y="215" text-anchor="middle" xml:space="preserve">0.58</text>
-<text class="ts" x="425.0" y="215" text-anchor="middle" xml:space="preserve">0.38</text>
-<text class="ts" x="575.0" y="215" text-anchor="middle" xml:space="preserve">0.47</text>
+<text class="ts" x="275.0" y="215" text-anchor="middle" xml:space="preserve">0.58 µm</text>
+<text class="ts" x="425.0" y="215" text-anchor="middle" xml:space="preserve">0.38 µm</text>
+<text class="ts" x="575.0" y="215" text-anchor="middle" xml:space="preserve">0.47 µm</text>
 <text class="ts vert" transform="rotate(-90 21 116.0)" x="21" y="116.0" text-anchor="middle">from the</text>
 <text class="ts vert" transform="rotate(-90 35 116.0)" x="35" y="116.0" text-anchor="middle">survey</text>
 <line class="axis" x1="40" y1="74" x2="40" y2="158"/>

@@ -30,6 +30,7 @@ The standard library is all that the script needs.
 import pathlib
 import sys
 import importlib.util
+from xml.sax.saxutils import escape
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 STATIC = ROOT / "docs" / "source" / "_static"
@@ -52,6 +53,22 @@ TABLE_ROW = 21        # the height of a row of the tables of the figures, in pix
 
 GROUP_CSS = (".opt rect{stroke-dasharray:4 3}\n.sw-opt{stroke-dasharray:4 3}\n"
              ".band{fill-opacity:0.14}\n.band.s0{stroke:none}\n.teal .noline{stroke:none}\n.tiny{font-size:10px}\n.vert{font-size:11px}\n")
+
+
+# the units that the figures write after a value: the solar mass, as an upright M with the circled dot as its subscript, and the micron
+MASS_UNIT, WAVELENGTH_UNIT = "M\u2299", "\u00b5m"
+SUBSCRIPT_SHIFT = 3
+
+
+def rich(x, y, content, classes="ts", anchor="start"):
+    """A text of a figure in which the solar mass, ``MASS_UNIT``, is written as a unit: an upright M with its subscript."""
+    pieces = content.split(MASS_UNIT)
+    markup = escape(pieces[0])
+    for piece in pieces[1:]:
+        markup += f'M<tspan dy="{SUBSCRIPT_SHIFT}" font-size="75%">\u2299</tspan>' + (f'<tspan dy="-{SUBSCRIPT_SHIFT}">{escape(piece)}</tspan>' if piece else "")
+    x = f"{x:.1f}" if isinstance(x, float) else x
+    y = f"{y:.1f}" if isinstance(y, float) else y
+    return f'<text class="{classes}" x="{x}" y="{y}" text-anchor="{anchor}">{markup}</text>'
 
 
 def group_head(total, title, description):
@@ -80,8 +97,8 @@ def legend(entries, y, left=14):
         else:
             body.append(text(x, y, f"{what:.1f}", "ts tiny"))
             advance = 21
-        body.append(text(x + advance, y + 2, label))
-        x += advance + int(len(label) * 5.8) + 16
+        body.append(rich(x + advance, y + 2, label))
+        x += advance + int(len(label.replace(MASS_UNIT, "M")) * 5.8) + 16
     return body
 
 
@@ -177,10 +194,11 @@ TOY_PARENTS = [[(-12, -7, 0, 1.2), (10, -12, 0, 0.8), (2, 14, 1, 1.5)],
 FILE_PARTITION = 0
 INPUT_DATASETS = ["pos3", "vel3", "massinit", "age", "feh", "h_cubic"]          # what the input says of a parent (the kernels last)
 # the datasets of the statistics, in the order of the rows, with the group of rows that each belongs to and what its label says
+MASS_ROWS = ["minit_sum", "parent_minit_sum"]                                 # the rows whose values are masses, which have their unit
 PARENT_STATISTICS = [("this", ["star_count", "minit_sum"]), ("all", ["parent_partition_count", "parent_star_count", "parent_minit_sum"])]
 GROUP_LABELS = {"this": ["in this", "file"], "all": ["in all the", "partitions"]}      # the labels of the groups of rows, in two lines
 PARENT_LEGEND = [("particle", None, "parent particle and its kernel"), ("stars", [0, 1, 2], "mock stars, by partition"),
-                 ("mass", 1.2, "their initial mass")]
+                 ("mass", 1.2, f"initial mass, in {MASS_UNIT}")]
 
 
 def parents_of_the_file():
@@ -233,8 +251,8 @@ def parent_particles():
         body.append(SPS.mtext(first - 8, top + 15, name, "ts m", "end"))
         for j, parent in enumerate(parents):
             value = parent if kind == "ids" else parent_statistics(parent)[name]
-            shown = str(value) if isinstance(value, int) else f"{value:.1f}"
-            body.append(text(first + (j + 0.5) * width, top + 15, shown, "ts", "middle"))
+            shown = str(value) if isinstance(value, int) else f"{value:.1f}" + (f" {MASS_UNIT}" if name in MASS_ROWS else "")
+            body.append(rich(first + (j + 0.5) * width, top + 15, shown, "ts", "middle"))
     body += after
     bottom = table_top + len(rows) * row
     body += legend(PARENT_LEGEND, bottom + 26)
@@ -287,7 +305,7 @@ def photo_systems():
         body.append(frames[k])
         body.append(SPS.mtext(first - 8, top + 15, name, "ts m", "end"))
         for j, value in enumerate(PHOTO_TOY[name]):
-            shown = value if isinstance(value, str) else f"{value:.2f}"
+            shown = value if isinstance(value, str) else f"{value:.2f}" + (f" {WAVELENGTH_UNIT}" if name == "effective_wavelength" else "")
             body.append(SPS.mtext(first + (j + 0.5) * width, top + 15, shown, "ts m" if isinstance(value, str) else "ts", "middle"))
     body += after
     total = table_top + len(PHOTO_DATASETS) * row + 14

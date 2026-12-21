@@ -30,9 +30,11 @@ import xml.etree.ElementTree
 
 import h5py
 import numpy as np
+from astropy import units
 
 from ..galaxia_ananke import Input, Output
 from ..galaxia_ananke import _constants
+from ..galaxia_ananke._defaults import DEF_UNIT
 from . import synthetic
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -219,12 +221,22 @@ def test_the_statistics_in_the_figure_are_the_ones_of_this_file_then_those_of_al
         assert height == len(GENERATOR.PARENT_STATISTICS[kind != "this"][1]) * GENERATOR.TABLE_ROW
 
 
-def test_the_numbers_of_the_figure_are_the_statistics_of_the_toy():
+def test_the_numbers_of_the_figure_are_the_statistics_of_the_toy_with_the_unit_of_a_mass_after_the_masses():
     texts = sentences(committed(PARENTPARTICLES))
     for parent in GENERATOR.parents_of_the_file():
         for name, value in GENERATOR.parent_statistics(parent).items():
-            assert (str(value) if isinstance(value, int) else f"{value:.1f}") in texts
-    assert {"2.0", "2.1", "3.3", "3.5", "6.2", "4.1"} <= set(texts)                 # (worked out by hand from the toy)
+            assert (str(value) if isinstance(value, int) else f"{value:.1f} {GENERATOR.MASS_UNIT}") in texts
+    assert {"2.0 M\u2299", "2.1 M\u2299", "3.3 M\u2299", "3.5 M\u2299", "6.2 M\u2299", "4.1 M\u2299"} <= set(texts)      # (worked out by hand from the toy)
+
+
+def test_the_rows_with_the_unit_of_a_mass_are_the_sums_of_initial_masses_which_the_code_gives_in_solar_masses():
+    minit = Output._initialmass_prop[0]
+    assert GENERATOR.MASS_ROWS == [f"{minit}_sum", f"parent_{minit}_sum"] and "solar masses" in Output._initialmass_prop[1]
+    assert GENERATOR.MASS_UNIT == "M\u2299"
+    svg = committed(PARENTPARTICLES)
+    assert svg.count('M<tspan dy="3" font-size="75%">\u2299</tspan>') == 3 + 3 + 1          # (the values of the two rows, and the legend)
+    labels = [text for text in xml.etree.ElementTree.fromstring(svg).iter() if text.tag.endswith("}text") and text.get("class") == "ts tiny"]
+    assert labels and not any("\u2299" in "".join(label.itertext()) for label in labels)      # (the labels of the stars say it once, in the legend)
 
 
 def test_the_parent_that_has_no_star_in_the_partition_of_the_file_is_drawn_and_said_not_to_be_in_it():
@@ -243,7 +255,7 @@ def test_the_stars_of_the_toy_have_the_partitions_that_the_figure_colors_and_the
     assert partitions == {0, 1, 2} == set(legend["stars"]) and list(legend) == ["particle", "stars", "mass"]
     svg = committed(PARENTPARTICLES)
     assert sum(len(toy) for toy in GENERATOR.TOY_PARENTS) + 3 == len(re.findall(r'<circle class="s\d"', svg))      # (the stars, and the legend's)
-    assert sentences(svg)[-7:] == ["parent particle and its kernel", "0", "1", "2", "mock stars, by partition", "1.2", "their initial mass"]
+    assert sentences(svg)[-7:] == ["parent particle and its kernel", "0", "1", "2", "mock stars, by partition", "1.2", "initial mass, in M\u2299"]
 
 
 def test_the_lines_of_the_table_cross_the_column_of_the_labels_only_where_a_group_of_rows_begins_or_ends():
@@ -319,15 +331,20 @@ def test_the_values_of_the_toy_are_those_that_the_code_makes_for_its_magnitudes(
     assert GENERATOR.PHOTO_TOY["offset_to_vega"][0] == 0 == GENERATOR.PHOTO_TOY["offset_to_ab"][1]   # (the offset to the system that a magnitude is in)
 
 
-def test_the_figure_writes_the_values_of_the_toy_and_no_other_number():
+def test_the_figure_writes_the_values_of_the_toy_and_no_other_number_with_the_unit_of_the_wavelengths_after_them():
     """(Those of the figure of the repository, which the comparison with what the script draws only checks to a tenth.)"""
     texts = sentences(committed(PHOTOSYSTEMS))
-    numbers = [text for text in texts if re.fullmatch(r"-?\d+\.\d\d", text)]
-    expected = [f"{value:.2f}" for name in GENERATOR.PHOTO_DATASETS if not isinstance(GENERATOR.PHOTO_TOY[name][0], str)
-                for value in GENERATOR.PHOTO_TOY[name]]
+    numbers = [text for text in texts if re.fullmatch(r"-?\d+\.\d\d(?: \u00b5m)?", text)]
+    expected = [f"{value:.2f}" + (f" {GENERATOR.WAVELENGTH_UNIT}" if name == "effective_wavelength" else "") for name in GENERATOR.PHOTO_DATASETS
+                if not isinstance(GENERATOR.PHOTO_TOY[name][0], str) for value in GENERATOR.PHOTO_TOY[name]]
     assert collections.Counter(numbers) == collections.Counter(expected) and len(expected) == 9
+    assert sum(text.endswith(" \u00b5m") for text in numbers) == 3
     strings = [value for name in GENERATOR.PHOTO_DATASETS if isinstance(GENERATOR.PHOTO_TOY[name][0], str) for value in GENERATOR.PHOTO_TOY[name]]
     assert all(texts.count(value) >= strings.count(value) for value in set(strings))
+
+
+def test_the_unit_of_the_wavelengths_is_the_one_that_the_code_gives_them_in_the_files():
+    assert DEF_UNIT.wavelength == units.micron and GENERATOR.WAVELENGTH_UNIT == units.micron.to_string("unicode") == "\u00b5m"
 
 
 def test_each_magnitude_points_with_its_key_to_the_column_of_starcatalog_that_has_its_name(monkeypatch):
