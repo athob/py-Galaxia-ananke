@@ -25,6 +25,7 @@ import importlib.util
 import pathlib
 import re
 import sys
+import types
 import xml.etree.ElementTree
 
 import h5py
@@ -40,7 +41,8 @@ README = (ROOT / "README.md").read_text(encoding="utf-8")
 NUMBER = r"-?\d+(?:\.\d+)?"
 STARCATALOG = "group_starcatalog.svg"
 PARENTPARTICLES = "group_parentparticles.svg"
-HEIGHT = {STARCATALOG: 220, PARENTPARTICLES: 290}     # the height that a figure is not to go over: the figures are 680 wide, and not so tall that one takes the screen
+PHOTOSYSTEMS = "group_photosystems.svg"
+HEIGHT = {STARCATALOG: 220, PARENTPARTICLES: 290, PHOTOSYSTEMS: 260}     # the height that a figure is not to go over: the figures are 680 wide, and not so tall that one takes the screen
 
 
 def load_generator():
@@ -74,7 +76,7 @@ def starcatalog_table():
 # -- all the figures ---------------------------------------------------------------------------------------------------------------
 
 def test_the_figures_that_the_script_draws_are_the_figures_of_the_documentation():
-    assert sorted(GENERATED) == [PARENTPARTICLES, STARCATALOG] == sorted(path.name for path in STATIC.glob("group_*.svg"))
+    assert sorted(GENERATED) == [PARENTPARTICLES, PHOTOSYSTEMS, STARCATALOG] == sorted(path.name for path in STATIC.glob("group_*.svg"))
 
 
 def test_each_figure_of_the_repository_is_what_the_script_draws():
@@ -205,16 +207,16 @@ def test_the_statistics_in_the_figure_are_the_ones_of_this_file_then_those_of_al
     assert GENERATOR.PARENT_STATISTICS[0][1] == ["star_count", "minit_sum"]
     assert GENERATOR.PARENT_STATISTICS[1][1] == ["parent_partition_count", "parent_star_count", "parent_minit_sum"]
     svg = committed(PARENTPARTICLES)
-    assert svg.count('class="band s0"') == 2 and svg.count('class="out"') == 3        # (the bands of the rows, in the color of their label's group)
+    assert svg.count('class="band s0"') == 1 and svg.count('class="out"') == 1            # (a band for each group, and not for each of its rows)
     assert GENERATOR.GROUP_LABELS == {"this": ["in this", "file"], "all": ["in all the", "partitions"]}
-    bands = {"this": [(float(y), float(h)) for y, h in re.findall(r'class="band s0" x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="([\d.]+)"', svg)],
-             "all": [(float(y), float(h)) for y, h in re.findall(r'class="out" x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="([\d.]+)"', svg)]}
+    bands = {"this": [(float(y), float(h)) for y, h in re.findall(r'class="band s0" x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="([\d.]+)" stroke-width="0"', svg)],
+             "all": [(float(y), float(h)) for y, h in re.findall(r'class="out" x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="([\d.]+)" stroke-width="0"', svg)]}
     labels = re.findall(r'<text class="ts vert" transform="rotate\(-90 ([\d.]+) ([\d.]+)\)" x="[\d.]+" y="[\d.]+" text-anchor="middle">([^<]+)</text>', svg)
     assert [label for _, _, label in labels] == ["in this", "file", "in all the", "partitions"]
     for kind, names in (("this", labels[:2]), ("all", labels[2:])):
-        top, bottom = min(y for y, _ in bands[kind]), max(y + h for y, h in bands[kind])
-        assert all(abs(float(middle) - (top + bottom) / 2) < 0.1 for _, middle, _ in names)       # (each label is centered on the rows of its band)
-        assert len(bands[kind]) == len(GENERATOR.PARENT_STATISTICS[kind != "this"][1])
+        (top, height), = bands[kind]
+        assert abs(float(names[0][1]) - (top + height / 2)) < 0.1 and abs(float(names[1][1]) - (top + height / 2)) < 0.1      # (centered on its rows)
+        assert height == len(GENERATOR.PARENT_STATISTICS[kind != "this"][1]) * GENERATOR.TABLE_ROW
 
 
 def test_the_numbers_of_the_figure_are_the_statistics_of_the_toy():
@@ -248,9 +250,10 @@ def test_the_lines_of_the_table_cross_the_column_of_the_labels_only_where_a_grou
     svg = committed(PARENTPARTICLES)
     lines = [(float(x1), float(y1), float(x2)) for x1, y1, x2, y2 in
              re.findall(r'<line class="axis" x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)"/>', svg) if y1 == y2]
-    bands = [(float(y), float(h)) for y, h in re.findall(r'class="(?:band s0|out)" x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="([\d.]+)"', svg)][:5]
-    first, last = bands[0][0], bands[-1][0] + bands[-1][1]
-    group_edges = {first, bands[2][0], last}                       # (the top of the first group, where the second begins, the bottom of the second)
+    (first, first_height), (second, second_height) = [(float(y), float(h)) for y, h in re.findall(
+        r'class="(?:band s0|out)" x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="([\d.]+)"', svg)]
+    group_edges = {first, second, second + second_height}          # (the top of the first group, where the second begins, the bottom of the second)
+    assert first + first_height == second
     assert len({x2 for _, _, x2 in lines}) == 1 and len(lines) == 8                         # (the table has 7 rows: 8 lines, all as long)
     crossing = {y for x1, y, _ in lines if x1 == 10.0}
     assert crossing == group_edges and {x1 for x1, _, _ in lines} == {10.0, 40.0}
@@ -278,3 +281,98 @@ def test_the_figure_of_the_parents_is_in_the_readme_after_the_group_is_described
         assert said in caption.group(1)                                              # (what the legend of the figure says of its signs)
     here = [mass for _, _, partition, mass in GENERATOR.TOY_PARENTS[0] if partition == GENERATOR.FILE_PARTITION]
     assert f"for the first parent, {' + '.join(f'{mass:.1f}' for mass in here)} = {sum(here):.1f}" in caption.group(1)
+
+
+# -- PhotoSystems ------------------------------------------------------------------------------------------------------------------
+
+def legend_of_the_code(monkeypatch):
+    """The legend of the photometric systems of the toy of the script, as the code makes it: the rows that come from the survey, and
+    what comes from the SVO service (which answers from the tables that the repository has saved of it)."""
+    synthetic.use_photometry(monkeypatch, ("Vega", "AB"))
+    gaia = synthetic.photo_system("GAIA__DR2", ["G"], "Vega")
+    lsst = synthetic.photo_system("LSST", ["u", "g"], "AB")
+    survey = types.SimpleNamespace(photosystems=[gaia, lsst], _photosystem_legend_columns=Output._photosystem_legend_columns,
+                                   _ascii_array=Output._ascii_array)
+    rows = Output._photosystem_legend.func(survey)["columns"]
+    columns = {name: [value.decode() for value in values] for name, values in rows.items()}
+    columns.update({name: list(values) for name, values in Output._make_photosystem_conversions([gaia, lsst])["columns"].items()})
+    return columns
+
+
+def test_the_datasets_of_the_figure_are_those_of_the_legend_in_the_order_that_the_code_writes_them_the_survey_ones_first():
+    survey = [name for name, _ in Output._photosystem_legend_columns]
+    service = [name for name, _, _ in Output._photosystem_conversion_columns]
+    assert GENERATOR.PHOTO_DATASETS == survey + service and GENERATOR.PHOTO_SURVEY_ROWS == len(survey) == 4
+    assert set(GENERATOR.PHOTO_TOY) == set(GENERATOR.PHOTO_DATASETS)
+    shown = sentences(committed(PHOTOSYSTEMS))
+    assert [name for name in shown if name in GENERATOR.PHOTO_DATASETS] == GENERATOR.PHOTO_DATASETS            # (one row for each, in order)
+
+
+def test_the_values_of_the_toy_are_those_that_the_code_makes_for_its_magnitudes(monkeypatch):
+    made = legend_of_the_code(monkeypatch)
+    assert set(made) == set(GENERATOR.PHOTO_TOY)
+    for name, values in GENERATOR.PHOTO_TOY.items():
+        if isinstance(values[0], str):
+            assert made[name] == values, name
+        else:
+            assert np.abs(np.asarray(made[name]) - np.asarray(values)).max() < 0.005, name         # (the figure writes two decimals)
+    assert GENERATOR.PHOTO_TOY["offset_to_vega"][0] == 0 == GENERATOR.PHOTO_TOY["offset_to_ab"][1]   # (the offset to the system that a magnitude is in)
+
+
+def test_the_figure_writes_the_values_of_the_toy_and_no_other_number():
+    """(Those of the figure of the repository, which the comparison with what the script draws only checks to a tenth.)"""
+    texts = sentences(committed(PHOTOSYSTEMS))
+    numbers = [text for text in texts if re.fullmatch(r"-?\d+\.\d\d", text)]
+    expected = [f"{value:.2f}" for name in GENERATOR.PHOTO_DATASETS if not isinstance(GENERATOR.PHOTO_TOY[name][0], str)
+                for value in GENERATOR.PHOTO_TOY[name]]
+    assert collections.Counter(numbers) == collections.Counter(expected) and len(expected) == 9
+    strings = [value for name in GENERATOR.PHOTO_DATASETS if isinstance(GENERATOR.PHOTO_TOY[name][0], str) for value in GENERATOR.PHOTO_TOY[name]]
+    assert all(texts.count(value) >= strings.count(value) for value in set(strings))
+
+
+def test_each_magnitude_points_with_its_key_to_the_column_of_starcatalog_that_has_its_name(monkeypatch):
+    keys = legend_of_the_code(monkeypatch)["key"]
+    svg = committed(PHOTOSYSTEMS)
+    assert GENERATOR.PHOTO_TOY["key"] == keys and svg.count('class="dash"') == len(keys)
+    texts = sentences(svg)
+    assert [texts.count(key) for key in keys] == [2] * len(keys) and "StarCatalog" in texts       # (in the box of the group, and in the row of the key)
+    assert _constants.STARCATALOG_GROUP == "StarCatalog"
+
+
+def test_the_rows_of_the_figure_are_in_two_groups_with_labels_that_read_upwards_in_the_color_of_their_band():
+    svg = committed(PHOTOSYSTEMS)
+    survey = [(float(y), float(h)) for y, h in re.findall(r'class="noline" x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="([\d.]+)" stroke-width="0"', svg)]
+    service = [(float(y), float(h)) for y, h in re.findall(r'class="out" x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="([\d.]+)" stroke-width="0"', svg)]
+    assert len(survey) == len(service) == 1                                     # (a band for each group, and not for each of its rows)
+    assert survey[0][1] == GENERATOR.PHOTO_SURVEY_ROWS * GENERATOR.TABLE_ROW
+    assert service[0][1] == (len(GENERATOR.PHOTO_DATASETS) - GENERATOR.PHOTO_SURVEY_ROWS) * GENERATOR.TABLE_ROW
+    assert survey[0][0] + survey[0][1] == service[0][0]
+    labels = re.findall(r'<text class="ts vert" transform="rotate\(-90 ([\d.]+) ([\d.]+)\)" x="[\d.]+" y="[\d.]+" text-anchor="middle">([^<]+)</text>', svg)
+    assert [label for _, _, label in labels] == ["from the", "survey", "from", "SVO"]
+    for (top, height), names in ((survey[0], labels[:2]), (service[0], labels[2:])):
+        assert all(abs(float(middle) - (top + height / 2)) < 0.1 for _, middle, _ in names)
+    assert 'class="teal"><rect class="noline"' in svg
+
+
+def test_the_lines_of_the_two_tables_cross_the_column_of_the_labels_only_where_a_group_of_rows_begins():
+    svg = committed(PHOTOSYSTEMS)
+    lines = [(float(x1), float(y1), float(x2)) for x1, y1, x2, y2 in
+             re.findall(r'<line class="axis" x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)"/>', svg) if y1 == y2]
+    rows = len(GENERATOR.PHOTO_DATASETS)
+    assert len(lines) == rows + 1 and len({x2 for _, _, x2 in lines}) == 1
+    tops = sorted(y for _, y, _ in lines)
+    assert sorted(y for x1, y, _ in lines if x1 == 10.0) == [tops[0], tops[GENERATOR.PHOTO_SURVEY_ROWS], tops[-1]]
+    assert {x1 for x1, _, _ in lines} == {10.0, 40.0}
+
+
+def test_the_figure_of_the_legend_is_in_the_readme_after_the_group_is_described_before_the_next_with_a_caption():
+    link = f"https://raw.githubusercontent.com/athob/py-Galaxia-ananke/main/docs/source/_static/{PHOTOSYSTEMS})"
+    assert README.count(link) == 1 and _constants.PHOTOSYSTEM_GROUP == "PhotoSystems"
+    start, end = README.index("**PhotoSystems.**"), README.index("**ParentParticles.**")
+    assert start < README.index("each dataset has a `description` attribute.") < README.index(link) < end
+    caption = re.search(r"^\*(A toy example of PhotoSystems, for a survey with .*)\*$", README, flags=re.MULTILINE)
+    assert caption and README.index(link) < caption.start() < end
+    said = caption.group(1)
+    assert "Gaia DR2 band G (in the Vega system) and the LSST bands u and g (in AB)" in said
+    assert GENERATOR.PHOTO_TOY["magnitude_system"] == ["Vega", "AB", "AB"] and GENERATOR.PHOTO_TOY["name"] == ["G", "u", "g"]
+    assert "The last three come from the SVO Filter Profile Service" in said and "in microns" in said

@@ -152,6 +152,7 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 .sw-opt{stroke-dasharray:4 3}
 .band{fill-opacity:0.14}
 .band.s0{stroke:none}
+.teal .noline{stroke:none}
 .tiny{font-size:10px}
 .vert{font-size:11px}
 </style>

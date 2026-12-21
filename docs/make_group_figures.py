@@ -14,13 +14,13 @@
 # - COPYRIGHT <https://github.com/athob/py-Galaxia-ananke/blob/main/COPYRIGHT>
 #
 """
-Makes the figures of the groups of an HDF5 file of the documentation, in docs/source/_static (group_starcatalog.svg, group_parentparticles.svg):
+Makes the figures of the groups of an HDF5 file of the documentation, in docs/source/_static (group_starcatalog.svg, group_parentparticles.svg, group_photosystems.svg):
 
     python docs/make_group_figures.py
 
 Each figure illustrates one of the four groups that the figure of the files (output_files.svg, docs/make_output_figures.py) shows
-in short: StarCatalog (where its columns come from) and ParentParticles (a toy example of the parents of one file, and the statistics
-of their stars). The names that a figure writes are checked by tests against the code that
+in short: StarCatalog (where its columns come from), ParentParticles (a toy example of the parents of one file, and the statistics
+of their stars) and PhotoSystems (a toy example of its datasets, and what points to the columns of StarCatalog). The names that a figure writes are checked by tests against the code that
 writes the files (src/tests/test_group_figures.py), which also draw it again and compare it with the file of the repository, so that
 when a change of this script changes it the script has to be run again. The style is the one of the figures of the files, which
 this script loads for it, and so is that of the other figures of py-ananke (docs/figure_style.py).
@@ -48,8 +48,10 @@ OUTPUT = load_module("_output_figures_of_the_group_figures", ROOT / "docs" / "ma
 SPS = OUTPUT.SPS
 text, head = OUTPUT.text, OUTPUT.head
 
+TABLE_ROW = 21        # the height of a row of the tables of the figures, in pixels
+
 GROUP_CSS = (".opt rect{stroke-dasharray:4 3}\n.sw-opt{stroke-dasharray:4 3}\n"
-             ".band{fill-opacity:0.14}\n.band.s0{stroke:none}\n.tiny{font-size:10px}\n.vert{font-size:11px}\n")
+             ".band{fill-opacity:0.14}\n.band.s0{stroke:none}\n.teal .noline{stroke:none}\n.tiny{font-size:10px}\n.vert{font-size:11px}\n")
 
 
 def group_head(total, title, description):
@@ -81,6 +83,37 @@ def legend(entries, y, left=14):
         body.append(text(x + advance, y + 2, label))
         x += advance + int(len(label) * 5.8) + 16
     return body
+
+
+def grouped_rows(kinds, groups, top, right, left_column=40):
+    """The frame of the rows of a table whose datasets are in groups: the band of each group, drawn once for all its rows (a band for
+    each row leaves hairlines between them in some viewers), the line over each row, and then the labels of the groups, which read
+    upwards in a column of their own at the left, with its line, and the line under the last row.
+
+    ``kinds`` gives the group of each row (a row that is in none has a kind that ``groups`` does not have) and ``groups`` the template
+    of the band (with ``{x}``, ``{y}``, ``{w}`` and ``{h}``, and no outline) and the lines of the label of each group. A line crosses the
+    column of the labels only where a group of rows begins, and every other line starts at its right edge, so that no line goes over a
+    label. Returns the bands, the elements of each row, and those that come after the rows."""
+    row = TABLE_ROW
+    bands, per_row = [], []
+    for kind, (template, _) in groups.items():
+        bands.append(template.format(x=10, y=top + kinds.index(kind) * row, w=right - 10, h=kinds.count(kind) * row))
+    for k, kind in enumerate(kinds):
+        y = top + k * row
+        crossing = kind in groups and kinds[k - 1] != kind
+        per_row.append(f'<line class="axis" x1="{10 if crossing else left_column}" y1="{y}" x2="{right}" y2="{y}"/>')
+    after = []
+    for kind, (_, labels) in groups.items():
+        start = kinds.index(kind)
+        count = kinds.count(kind)
+        middle = top + (start + count / 2) * row
+        for line, label in enumerate(labels):
+            x = 21 + 14 * line
+            after.append(f'<text class="ts vert" transform="rotate(-90 {x} {middle})" x="{x}" y="{middle}" text-anchor="middle">{label}</text>')
+        after.append(f'<line class="axis" x1="{left_column}" y1="{top + start * row}" x2="{left_column}" y2="{top + (start + count) * row}"/>')
+    bottom = top + len(kinds) * row
+    after.append(f'<line class="axis" x1="10" y1="{bottom}" x2="{right}" y2="{bottom}"/>')
+    return bands, per_row, after
 
 
 # -- StarCatalog: where the columns come from -------------------------------------------------------------------------------------
@@ -165,7 +198,7 @@ def parent_statistics(parent):
 
 def parent_particles():
     """The group ParentParticles of the file of one partition, with a toy example: the parents and their stars, and the datasets."""
-    first, width, row, kernel, left_column = 212, 114, 21, 30, 40
+    first, width, row, kernel, left_column = 212, 114, TABLE_ROW, 30, 40
     centers_x = first + width / 2
     parents = parents_of_the_file()
     body = [text(10, 24, f"file of partition {FILE_PARTITION}", "th"),
@@ -186,16 +219,13 @@ def parent_particles():
     table_top = 84
     rows = [("parentid", "ids")] + [("", "input")] + [(name, kind) for kind, names in PARENT_STATISTICS for name in names]
     right = first + len(parents) * width
+    groups = {"this": ('<rect class="band s0" x="{x}" y="{y}" width="{w}" height="{h}" stroke-width="0"/>', GROUP_LABELS["this"]),
+              "all": ('<rect class="out" x="{x}" y="{y}" width="{w}" height="{h}" stroke-width="0"/>', GROUP_LABELS["all"])}
+    bands, frames, after = grouped_rows([kind for _, kind in rows], groups, table_top, right, left_column)
+    body += bands
     for k, (name, kind) in enumerate(rows):
         top = table_top + k * row
-        band = {"this": '<rect class="band s0" x="{x}" y="{y}" width="{w}" height="{h}"/>',
-                "all": '<rect class="out" x="{x}" y="{y}" width="{w}" height="{h}"/>'}.get(kind)
-        if band:
-            body.append(band.format(x=10, y=top, w=right - 10, h=row))
-        # a line crosses the column of the labels only where a group of rows begins or ends (the last line is drawn under the rows), and
-        # every other line starts at its right edge, so that no line goes over a label
-        boundary = kind in ("this", "all") and rows[k - 1][1] != kind
-        body.append(f'<line class="axis" x1="{10 if boundary else left_column}" y1="{top}" x2="{right}" y2="{top}"/>')
+        body.append(frames[k])
         if kind == "input":
             body.append(text(first - 8, top + 15, "from the input", "ts", "end"))
             body.append(SPS.mtext((first + right) / 2, top + 15, "  ".join(INPUT_DATASETS), "ts m", "middle"))
@@ -205,15 +235,8 @@ def parent_particles():
             value = parent if kind == "ids" else parent_statistics(parent)[name]
             shown = str(value) if isinstance(value, int) else f"{value:.1f}"
             body.append(text(first + (j + 0.5) * width, top + 15, shown, "ts", "middle"))
-    for kind, names in PARENT_STATISTICS:
-        k = [kind_of for _, kind_of in rows].index(kind)
-        middle = table_top + (k + len(names) / 2) * row
-        for line, label in enumerate(GROUP_LABELS[kind]):
-            x = 21 + 14 * line
-            body.append(f'<text class="ts vert" transform="rotate(-90 {x} {middle})" x="{x}" y="{middle}" text-anchor="middle">{label}</text>')
-        body.append(f'<line class="axis" x1="{left_column}" y1="{table_top + k * row}" x2="{left_column}" y2="{table_top + (k + len(names)) * row}"/>')
+    body += after
     bottom = table_top + len(rows) * row
-    body.append(f'<line class="axis" x1="10" y1="{bottom}" x2="{right}" y2="{bottom}"/>')
     body += legend(PARENT_LEGEND, bottom + 26)
     total = bottom + 40
     return (group_head(total, "The group ParentParticles of the file of a partition, with a toy example",
@@ -226,9 +249,62 @@ def parent_particles():
             + "\n".join(body) + "\n</svg>\n")
 
 
+# -- PhotoSystems: the legend of the magnitudes -----------------------------------------------------------------------------------
+# a toy example: a survey with one band of Gaia DR2 (in the Vega system) and two of LSST (in the AB system), one magnitude for each
+# column of the legend. The values are those of the code (the strings as the survey names them, and the numbers as the SVO Filter
+# Profile Service gives them, which a test reads from the tables that the repository has of it), to two decimals.
+PHOTO_DATASETS = OUTPUT.LEGEND_DATASETS                                       # the seven datasets of the legend, in order
+PHOTO_SURVEY_ROWS = 4                                                         # the first four are made from the survey, the others come from the service
+PHOTO_TOY = {"key": ["gaia__dr2_g", "lsst_u", "lsst_g"], "name": ["G", "u", "g"],
+             "photometric_system": ["padova/GAIA__DR2", "padova/LSST", "padova/LSST"], "magnitude_system": ["Vega", "AB", "AB"],
+             "offset_to_vega": [0.0, -0.63, 0.10], "offset_to_ab": [0.12, 0.0, 0.0], "effective_wavelength": [0.58, 0.38, 0.47]}
+PHOTO_GROUP_LABELS = {"survey": ["from the", "survey"], "service": ["from", "SVO"]}
+
+
+def photo_systems():
+    """The group PhotoSystems, with a toy example: a dataset for each row, an element for each magnitude, and the column of StarCatalog
+    that each of them is."""
+    first, width, row, left_column = 200, 150, TABLE_ROW, 40
+    right = first + len(PHOTO_TOY["key"]) * width
+    box_top, box_height, table_top = 8, 46, 74
+    body = [text(10, 24, "group PhotoSystems", "th"), text(10, 40, "the magnitudes of the survey,", "ts"),
+            text(10, 54, "system by system", "ts")]
+    # the group of the catalogue that holds the magnitudes: the legend points to its columns with the key
+    body.append(f'<g class="teal stp"><rect x="{first}" y="{box_top}" width="{right - first}" height="{box_height}" rx="8" stroke-width="0.5"/>'
+                + text(first + 10, box_top + 17, "StarCatalog", "th")
+                + "".join(SPS.mtext(first + (j + 0.5) * width, box_top + 36, key, "ts m", "middle") for j, key in enumerate(PHOTO_TOY["key"]))
+                + "</g>")
+    body += [f'<line class="dash" x1="{first + (j + 0.5) * width}" y1="{table_top - 2}" x2="{first + (j + 0.5) * width}" y2="{box_top + box_height + 2}"/>'
+             for j in range(len(PHOTO_TOY["key"]))]
+    kinds = ["survey" if k < PHOTO_SURVEY_ROWS else "service" for k in range(len(PHOTO_DATASETS))]
+    groups = {"survey": ('<g class="teal"><rect class="noline" x="{x}" y="{y}" width="{w}" height="{h}" stroke-width="0"/></g>',
+                         PHOTO_GROUP_LABELS["survey"]),
+              "service": ('<rect class="out" x="{x}" y="{y}" width="{w}" height="{h}" stroke-width="0"/>', PHOTO_GROUP_LABELS["service"])}
+    bands, frames, after = grouped_rows(kinds, groups, table_top, right, left_column)
+    body += bands
+    for k, name in enumerate(PHOTO_DATASETS):
+        top = table_top + k * row
+        body.append(frames[k])
+        body.append(SPS.mtext(first - 8, top + 15, name, "ts m", "end"))
+        for j, value in enumerate(PHOTO_TOY[name]):
+            shown = value if isinstance(value, str) else f"{value:.2f}"
+            body.append(SPS.mtext(first + (j + 0.5) * width, top + 15, shown, "ts m" if isinstance(value, str) else "ts", "middle"))
+    body += after
+    total = table_top + len(PHOTO_DATASETS) * row + 14
+    return (group_head(total, "The group PhotoSystems, with a toy example",
+                       "A toy example of the group PhotoSystems, for a survey with the Gaia DR2 band G, in the Vega system, and the LSST "
+                       "bands u and g, in the AB system. The group has a dataset for each row of a table, with an element for each magnitude: "
+                       "the key of the magnitude, which is the name of its column in the group StarCatalog and is pointed to by a dashed arrow, "
+                       "its name in the isochrones, its photometric system, and its magnitude system, which come from the survey; and what to add "
+                       "to the magnitude to have it in the Vega system and in the AB system, and the effective wavelength of its filter, which come "
+                       "from the SVO Filter Profile Service.")
+            + "\n".join(body) + "\n</svg>\n")
+
+
 def figures():
     """The figures of the documentation: the file name of each, and what it holds."""
-    return {"group_starcatalog.svg": star_catalog(), "group_parentparticles.svg": parent_particles()}
+    return {"group_starcatalog.svg": star_catalog(), "group_parentparticles.svg": parent_particles(),
+            "group_photosystems.svg": photo_systems()}
 
 
 def main():

@@ -26,6 +26,10 @@ far as the commits of this package and of the backend say.
 - A figure of the group `ParentParticles` of the HDF5 files in the README, with a toy example: four parent particles and their
   stars, the parents that are in the file of one partition and the statistics of their stars in that partition and in all of them.
   Tests check its numbers against the group that the code makes from the stars of the toy.
+- A figure of the group `PhotoSystems` of the HDF5 files in the README, with a toy example of a survey with the Gaia DR2 band G
+  and the LSST bands u and g: the seven datasets of the legend, which of them come from the survey and which from the SVO service, and
+  how the key of a magnitude points to its column of `StarCatalog`. Tests check its values against the legend that the code makes
+  for the same bands.
 
 ## [1.0.1] - 2026-12-17
 

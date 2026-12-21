@@ -152,6 +152,7 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 .sw-opt{stroke-dasharray:4 3}
 .band{fill-opacity:0.14}
 .band.s0{stroke:none}
+.teal .noline{stroke:none}
 .tiny{font-size:10px}
 .vert{font-size:11px}
 </style>
@@ -199,6 +200,8 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 <text class="ts" x="611.0" y="90" text-anchor="middle">not in this file:</text>
 <text class="ts" x="611.0" y="104" text-anchor="middle">no star of</text>
 <text class="ts" x="611.0" y="118" text-anchor="middle">partition 0</text>
+<rect class="band s0" x="10" y="126" width="544" height="42" stroke-width="0"/>
+<rect class="out" x="10" y="168" width="544" height="63" stroke-width="0"/>
 <line class="axis" x1="40" y1="84" x2="554" y2="84"/>
 <text class="ts m" x="204" y="99" text-anchor="end" xml:space="preserve">parentid</text>
 <text class="ts" x="269.0" y="99" text-anchor="middle">0</text>
@@ -207,31 +210,26 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 <line class="axis" x1="40" y1="105" x2="554" y2="105"/>
 <text class="ts" x="204" y="120" text-anchor="end">from the input</text>
 <text class="ts m" x="383.0" y="120" text-anchor="middle" xml:space="preserve">pos3  vel3  massinit  age  feh  h_cubic</text>
-<rect class="band s0" x="10" y="126" width="544" height="21"/>
 <line class="axis" x1="10" y1="126" x2="554" y2="126"/>
 <text class="ts m" x="204" y="141" text-anchor="end" xml:space="preserve">star_count</text>
 <text class="ts" x="269.0" y="141" text-anchor="middle">2</text>
 <text class="ts" x="383.0" y="141" text-anchor="middle">1</text>
 <text class="ts" x="497.0" y="141" text-anchor="middle">3</text>
-<rect class="band s0" x="10" y="147" width="544" height="21"/>
 <line class="axis" x1="40" y1="147" x2="554" y2="147"/>
 <text class="ts m" x="204" y="162" text-anchor="end" xml:space="preserve">minit_sum</text>
 <text class="ts" x="269.0" y="162" text-anchor="middle">2.0</text>
 <text class="ts" x="383.0" y="162" text-anchor="middle">2.1</text>
 <text class="ts" x="497.0" y="162" text-anchor="middle">3.3</text>
-<rect class="out" x="10" y="168" width="544" height="21"/>
 <line class="axis" x1="10" y1="168" x2="554" y2="168"/>
 <text class="ts m" x="204" y="183" text-anchor="end" xml:space="preserve">parent_partition_count</text>
 <text class="ts" x="269.0" y="183" text-anchor="middle">2</text>
 <text class="ts" x="383.0" y="183" text-anchor="middle">3</text>
 <text class="ts" x="497.0" y="183" text-anchor="middle">2</text>
-<rect class="out" x="10" y="189" width="544" height="21"/>
 <line class="axis" x1="40" y1="189" x2="554" y2="189"/>
 <text class="ts m" x="204" y="204" text-anchor="end" xml:space="preserve">parent_star_count</text>
 <text class="ts" x="269.0" y="204" text-anchor="middle">3</text>
 <text class="ts" x="383.0" y="204" text-anchor="middle">5</text>
 <text class="ts" x="497.0" y="204" text-anchor="middle">4</text>
-<rect class="out" x="10" y="210" width="544" height="21"/>
 <line class="axis" x1="40" y1="210" x2="554" y2="210"/>
 <text class="ts m" x="204" y="225" text-anchor="end" xml:space="preserve">parent_minit_sum</text>
 <text class="ts" x="269.0" y="225" text-anchor="middle">3.5</text>
