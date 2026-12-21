@@ -184,6 +184,10 @@ A run gives back a catalogue: one HDF5 file for each partition of the stars, and
 
 **StarCatalog.** This group has a dataset for each column of the catalogue and a row for each star. The positions and velocities are those relative to the observer (see step 4), in the Cartesian Galactic frame of astropy: $x$ towards the Galactic center, $y$ towards the Galactic longitude of 90°, and $z$ towards the north Galactic pole.
 
+![The columns of the group StarCatalog by where they come from, in the order that a star goes through them: the particles, the stellar population synthesis, the isochrones and the catalogue assembly, with the properties that the input may not have in a dashed box](https://raw.githubusercontent.com/athob/py-Galaxia-ananke/main/docs/source/_static/group_starcatalog.svg)
+
+*Where the columns of StarCatalog come from. They are listed by what gives them to a star, in the order that the star goes through them: the particle that it is made of (its age and metallicity, and the indices of its parent and of its partition), the stellar population synthesis (its position, velocity, distance modulus and initial mass), the isochrones (its present mass, gravity, temperature, luminosity and magnitudes) and the catalogue assembly (the distance, the parallax, the sky coordinates and the proper motions). The dashed box lists the properties of the particles that a star has only when its particle has them. The table below says what each column holds.*
+
 | Column | What it holds | Comes from |
 | --- | --- | --- |
 | `px`, `py`, `pz` | position, in kpc | the synthesis |

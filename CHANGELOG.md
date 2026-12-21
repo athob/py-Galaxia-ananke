@@ -17,6 +17,13 @@ far as the commits of this package and of the backend say.
 
 ## [Unreleased]
 
+### Added
+
+- A figure of the group `StarCatalog` of the HDF5 files in the README, which lists its columns by what gives them
+  to a star (the particle, the stellar population synthesis, the isochrones and the catalogue assembly). A script,
+  `docs/make_group_figures.py`, draws it from the names that the code gives, and tests check it against the code and against
+  the table that it illustrates.
+
 ## [1.0.1] - 2026-12-17
 
 ### Changed
