@@ -19,11 +19,10 @@ which GitHub follows inside of the repository (the branch, the tag or the pull r
 without the repository, the long description of PyPI (setup.py) and the home page of the documentation (docs/source/conf.py), translate them
 into absolute links on the default branch. This file is the same in the three repositories of the suite.
 """
+import ast
 import importlib.util
 import pathlib
 import re
-import subprocess
-import sys
 
 import pytest
 
@@ -252,7 +251,7 @@ def test_the_readme_has_only_the_links_that_the_translator_reads_and_none_to_its
     text = outside_of_code(README)
     assert not re.search(r"^ {0,3}\[[^\]]+\]:", text, flags=re.MULTILINE), "a reference definition: the translator reads inline links only"
     assert not re.search(r"<(img|picture|source|a)\b", text), "an HTML tag: the translator reads Markdown links only"
-    assert "raw.githubusercontent.com" not in README, "an image of the README is a relative path: the translator makes the address"
+    assert not re.search(r"raw\.githubusercontent\.com", README), "an image of the README is a relative path: the translator makes the address"
     assert not re.search(re.escape(URL) + r"/(blob|tree)/main/", README), "a file of the README is a relative path: the translator makes the address"
 
 
@@ -284,21 +283,42 @@ def test_each_image_of_the_translated_readme_has_the_class_and_the_readme_does_n
 
 # -- where the README is shown without the repository ------------------------------------------------------------------------------------
 
+def long_description_of_setup():
+    """
+    What setup.py gives as the long description of the package, without running setup.py: the statement that makes it is run alone.
+    (setup.py is not run because that of py-ananke checks the submodules, with `git submodule update --init --recursive`, which changes the
+    state of the repository that the tests are run in.)
+    """
+    tree = ast.parse((ROOT / "setup.py").read_text(encoding="utf-8"))
+    statements = [node for node in tree.body if isinstance(node, ast.Assign) and [target.id for target in node.targets if isinstance(target, ast.Name)] == ["long_description"]]
+    assert len(statements) == 1, "setup.py makes long_description in one statement"
+    namespace = {"pathlib": pathlib, "__file__": str(ROOT / "setup.py"), "__url__": URL, "translated_readme": links.translated_readme}
+    exec(compile(ast.Module([statements[0]], []), "setup.py", "exec"), namespace)
+    return namespace["long_description"]
+
+
+def test_setup_gives_the_long_description_to_setuptools_as_markdown():
+    calls = [node for node in ast.walk(ast.parse((ROOT / "setup.py").read_text(encoding="utf-8")))
+             if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "setup"]
+    assert len(calls) == 1
+    keywords = {keyword.arg: keyword.value for keyword in calls[0].keywords}
+    assert isinstance(keywords["long_description"], ast.Name) and keywords["long_description"].id == "long_description"
+    assert ast.literal_eval(keywords["long_description_content_type"]) == "text/markdown"
+
+
 def test_the_long_description_of_the_package_is_the_translated_readme():
-    done = subprocess.run([sys.executable, "-W", "ignore", "setup.py", "--long-description"], cwd=ROOT, capture_output=True, text=True, check=True)
-    assert done.stdout.rstrip("\n") == links.translated_readme(ROOT, URL).rstrip("\n")
-    assert f"{links.RAW_HOST}/{REPOSITORY}/{links.current_ref()}/" in done.stdout
-    assert "{.dark-light}" not in done.stdout and "dark-light" not in done.stdout                         # (PyPI would show the block as text)
+    description = long_description_of_setup()
+    assert description == links.translated_readme(ROOT, URL)
+    assert f"{links.RAW_HOST}/{REPOSITORY}/{links.current_ref()}/" in description
+    assert "dark-light" not in description                                                                 # (PyPI would show the block as text)
 
 
-def test_the_long_description_of_the_package_has_the_links_on_the_commit_that_versioneer_gives_and_on_main_if_the_tree_is_dirty():
-    program = ("import runpy, sys; from src import _version; real = _version.get_versions\n"
-               "_version.get_versions = lambda: {**real(), 'full-revisionid': %r, 'dirty': %r}\n"
-               "sys.argv = ['setup.py', '--long-description']; runpy.run_path('setup.py', run_name='__main__')")
+def test_the_long_description_of_the_package_has_the_links_on_the_commit_that_versioneer_gives_and_on_main_if_the_tree_is_dirty(monkeypatch):
     for dirty, expected in [(False, COMMIT), (True, "main")]:
-        done = subprocess.run([sys.executable, "-W", "ignore", "-c", program % (COMMIT, dirty)], cwd=ROOT, capture_output=True, text=True, check=True)
-        assert done.stdout.rstrip("\n") == links.translate_links(README, URL, SUBMODULES, expected).rstrip("\n")
-        assert (COMMIT in done.stdout) == (not dirty) and f"{links.RAW_HOST}/{REPOSITORY}/{expected}/" in done.stdout
+        monkeypatch.setattr(links._version, "get_versions", lambda dirty=dirty: {"full-revisionid": COMMIT, "dirty": dirty, "error": None})
+        description = long_description_of_setup()
+        assert description == links.translate_links(README, URL, SUBMODULES, expected)
+        assert (COMMIT in description) == (not dirty) and f"{links.RAW_HOST}/{REPOSITORY}/{expected}/" in description
 
 
 def load_conf():
