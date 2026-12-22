@@ -156,7 +156,7 @@ def test_the_columns_of_the_isochrones_are_those_that_the_export_takes_from_them
 
 def test_the_figure_of_the_catalogue_is_named_after_its_group_and_is_in_the_readme_where_the_group_starts_with_a_caption():
     assert _constants.STARCATALOG_GROUP == "StarCatalog" and STARCATALOG == "group_starcatalog.svg"
-    link = f"https://raw.githubusercontent.com/athob/py-Galaxia-ananke/main/docs/source/_static/{STARCATALOG})"
+    link = f"](docs/source/_static/{STARCATALOG})"
     assert README.count(link) == 1
     start, table = README.index("**StarCatalog.**"), README.index("| Column | What it holds | Comes from |")
     assert start < README.index(link) < table
@@ -281,7 +281,7 @@ def test_each_mock_star_is_labeled_with_its_initial_mass_and_the_legend_says_so(
 
 
 def test_the_figure_of_the_parents_is_in_the_readme_after_the_group_is_described_before_the_next_with_a_caption():
-    link = f"https://raw.githubusercontent.com/athob/py-Galaxia-ananke/main/docs/source/_static/{PARENTPARTICLES})"
+    link = f"](docs/source/_static/{PARENTPARTICLES})"
     assert README.count(link) == 1 and _constants.PARENTPARTICLE_GROUP == "ParentParticles"
     start, end = README.index("**ParentParticles.**"), README.index("**Partitioning and the attributes.**")
     assert start < README.index("`parent_minit_sum` of their initial masses.") < README.index(link) < end
@@ -383,7 +383,7 @@ def test_the_lines_of_the_two_tables_cross_the_column_of_the_labels_only_where_a
 
 
 def test_the_figure_of_the_legend_is_in_the_readme_after_the_group_is_described_before_the_next_with_a_caption():
-    link = f"https://raw.githubusercontent.com/athob/py-Galaxia-ananke/main/docs/source/_static/{PHOTOSYSTEMS})"
+    link = f"](docs/source/_static/{PHOTOSYSTEMS})"
     assert README.count(link) == 1 and _constants.PHOTOSYSTEM_GROUP == "PhotoSystems"
     start, end = README.index("**PhotoSystems.**"), README.index("**ParentParticles.**")
     assert start < README.index("each dataset has a `description` attribute.") < README.index(link) < end

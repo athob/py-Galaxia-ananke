@@ -91,8 +91,8 @@ def test_the_section_is_under_the_anchor_that_py_ananke_links_to():
     assert text.index("### Stellar Population Synthesis") < text.index("\n## Citing")
 
 
-def test_the_figures_of_the_section_are_those_of_the_repository_at_their_address_on_github():
-    figures = re.findall(r"!\[[^\]]+\]\((https://raw\.githubusercontent\.com/athob/py-Galaxia-ananke/main/docs/source/_static/(sps_\w+\.svg))\)", section())
+def test_the_figures_of_the_section_are_those_of_the_repository_by_their_path_in_it():
+    figures = re.findall(r"!\[[^\]]+\]\((docs/source/_static/(sps_\w+\.svg))\)", section())
     assert [name for _, name in figures] == ["sps_steps.svg", "sps_samplers.svg", "sps_isochrone.svg"]
     assert all((ROOT / "docs" / "source" / "_static" / name).is_file() for _, name in figures)
 

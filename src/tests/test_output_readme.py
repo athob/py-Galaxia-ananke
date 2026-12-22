@@ -125,7 +125,7 @@ def test_the_subsection_comes_after_the_synthesis_in_the_section_about_what_is_u
 
 
 def test_the_figures_of_the_subsection_are_those_that_the_script_draws_and_the_text_around_them_names_what_they_show():
-    figures = re.findall(r"!\[([^\]]+)\]\((https://raw\.githubusercontent\.com/athob/py-Galaxia-ananke/main/docs/source/_static/(output_\w+\.svg))\)", section())
+    figures = re.findall(r"!\[([^\]]+)\]\((docs/source/_static/(output_\w+\.svg))\)", section())
     assert [name for _, _, name in figures] == ["output_chain.svg", "output_files.svg"]
     assert all((ROOT / "docs" / "source" / "_static" / name).is_file() for _, _, name in figures)
     (chain_alt, _, _), (files_alt, _, _) = figures
