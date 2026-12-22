@@ -29,6 +29,7 @@ refer to its documentation for further help.
 from typing import Any, Dict, List, Optional, Union
 import pathlib
 
+from . import _builtin_utils, _version
 from .__metadata__ import *
 from ._constants import *
 from ._constants import backend_missing_message
@@ -199,6 +200,10 @@ def make_survey_from_particles(*args: Any,
     survey = Survey(input, photo_sys=photo_sys, surveyname=surveyname)
     output = survey.make_survey(cmd_magnames=cmd_magnames, sampling_factor=sampling_factor, fsample=fsample, **kwargs)
     return output
+
+
+# the addresses of the figures that the docstrings show are on the commit of these sources (none yet, but for a docstring that comes to have one)
+_builtin_utils.pin_package_docstrings(__name__, __url__, _version.get_versions())
 
 
 if __name__ == '__main__':
