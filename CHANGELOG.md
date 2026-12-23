@@ -39,6 +39,12 @@ far as the commits of this package and of the backend say.
   and of the modules, that are in the package. The rule of the commit and the pinning are in `_builtin_utils.py` of the package, which
   the translator of the README (`src/_readme_links.py`) loads by its path for the same rule, so that the two agree. Tests check them
   on fake modules and on the import of the package.
+- The translator of the README (`src/_readme_links.py`) puts a link of the README to the page of a submodule (the address that `.gitmodules`
+  gives, with its anchor if it has one) on the commit that the submodule is at, as it does for the links to the files of the repository:
+  the page of PyPI and the documentation then show the sections that the submodule has at that commit. It does so for a submodule that has a
+  versioneer of its own, which the backend, Galaxia-ananke (a C++ program), has not: the link of the README to its page is as it was, and
+  nothing changes here (the translator is the same in the three repositories, and the links are those of py-ananke to its two siblings).
+  Tests check it on made-up submodules.
 
 ### Changed
 
