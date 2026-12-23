@@ -927,8 +927,8 @@ def pin_raw_targets(text: Optional[str], url: str, ref: str) -> Optional[str]:
     """
     Put the address of a figure of a docstring on a commit: ``main`` becomes ``ref`` in its raw address.
 
-    Only a line ``:target: https://raw.githubusercontent.com/<owner>/<repository>/main/<path>`` of the repository ``url`` is changed, and
-    only its ``main``: an address that is not one of the files of this repository, or that is somewhere else than in the target of a
+    Only the line ``:target:`` of a figure that has the raw address of a file of the repository ``url`` on the branch ``main`` is changed,
+    and only its ``main``: an address that is not one of the files of this repository, or that is somewhere else than in the target of a
     figure, is left as it is, and so is a text that has already been given a commit.
 
     Parameters

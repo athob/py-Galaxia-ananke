@@ -39,7 +39,7 @@ __all__ = ['RAW_HOST', 'BRANCH', 'submodule_addresses', 'current_ref', 'translat
 
 # The commit that the sources are at and the raw address of a file are those of the package (its _builtin_utils.py, which has no relative import):
 # the file is loaded by its path, as _version.py does for the version, because the package needs its dependencies, which are not there when
-# setup.py runs, and what the file imports itself is there (the build requires typing_extensions).
+# setup.py runs; what the file imports itself has to be there.
 _package_utils = import_source_file("_builtin_utils_of_the_package", pathlib.Path(__file__).parent / NAME / '_builtin_utils.py')
 RAW_HOST = _package_utils.RAW_HOST
 BRANCH = _package_utils.BRANCH

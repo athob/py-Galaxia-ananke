@@ -381,6 +381,8 @@ def test_importing_the_package_pins_the_docstrings_of_its_modules_with_the_versi
     module = a_module("a_module_of_the_package_for_the_tests", raw)
     monkeypatch.setitem(sys.modules, f"{galaxia_ananke.__name__}.a_module_for_the_tests", module)
     monkeypatch.setattr(galaxia_ananke._version, "get_versions", lambda: {"full-revisionid": COMMIT, "dirty": False, "error": None})
+    pin_docstrings = utils.pin_docstrings
+    monkeypatch.setattr(utils, "pin_docstrings", lambda modules, url, ref: pin_docstrings([item for item in modules if item is module], url, ref))   # (the docstrings of the real modules stay as they are)
     importlib.reload(galaxia_ananke)
     assert all(f"{raw}/{COMMIT}/" in item.__doc__ for item in documents(module))
 
