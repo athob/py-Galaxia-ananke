@@ -40,8 +40,8 @@ def make_sdist(directory, leave_out=()):
     return path
 
 
-@pytest.mark.parametrize("name", ["LICENSE", "COPYRIGHT"])
-def test_the_script_asks_the_sdist_for_the_license_and_the_copyright(tmp_path, name):
+@pytest.mark.parametrize("name", ["LICENSE", "COPYRIGHT", "requirements.txt"])
+def test_the_script_asks_the_sdist_for_the_license_the_copyright_and_the_requirements(tmp_path, name):
     assert check_dist.check_sdist(make_sdist(tmp_path)) == []
     problems = check_dist.check_sdist(make_sdist(tmp_path, leave_out=(name,)))
     assert len(problems) == 1 and f"missing {name}" in problems[0]

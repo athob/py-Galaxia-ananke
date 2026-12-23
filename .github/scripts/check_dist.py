@@ -41,6 +41,7 @@ SDIST_REQUIRED = [  # relative to the directory the sdist unpacks into
     "pyproject.toml",
     "MANIFEST.in",
     "README.md",
+    "requirements.txt",
     "LICENSE",
     "COPYRIGHT",
     ".gitmodules",

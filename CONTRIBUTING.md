@@ -87,6 +87,12 @@ back, with the logs of the build that failed in its `log` folder; if it succeeds
 photometric catalogue (`py_custom`) that the user made is copied to the new installation and
 the earlier one is deleted. A build that was killed is recovered at the next one.
 
+What the package requires to run is in `requirements.txt`, one package on each line with its bounds (no
+option, URL, extra or marker, which `read_requirements` in `src/_build_utils.py` refuses). `setup.py` reads
+that file, and the sdist holds it (`MANIFEST.in`, and `.github/scripts/check_dist.py` asks for it), because the
+wheel is built from the sdist, which is what is published. The README says the pin of vaex and the pandas
+majors that follow, and a test checks that they agree.
+
 The backend is therefore not in the package, and not in the sdist either: the sdist holds the
 Python sources, `.gitmodules`, and the version that versioneer wrote in it. That is also why only
 an sdist is published, and why a release needs the commit of the backend it pins to be on

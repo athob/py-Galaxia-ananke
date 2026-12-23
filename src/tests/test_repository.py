@@ -900,12 +900,12 @@ def test_the_readme_says_what_the_build_requires():
 
 
 def test_the_readme_says_where_the_backend_is_and_what_pandas_and_vaex_allow():
-    # the pin of vaex, the majors of pandas that setup.py allows (the Python of a user decides which one, through the requirements of vaex),
+    # the pin of vaex, the majors of pandas that requirements.txt allows (the Python of a user decides which one, through the requirements of vaex),
     # and where the installation puts the backend, are those that the code has
-    setup, constants = read("setup.py"), read("src/galaxia_ananke/_constants.py")
+    requirements, constants = read("requirements.txt"), read("src/galaxia_ananke/_constants.py")
     readme = read("README.md")
-    vaex = re.search(r"['\"]vaex==([\d.]+)['\"]", setup).group(1)
-    low, high = (int(number) for number in re.search(r"['\"]pandas>=(\d+)[\d.]*,<(\d+)[\d.]*['\"]", setup).groups())
+    vaex = re.search(r"^vaex==([\d.]+)$", requirements, flags=re.MULTILINE).group(1)
+    low, high = (int(number) for number in re.search(r"^pandas>=(\d+)[\d.]*,<(\d+)[\d.]*$", requirements, flags=re.MULTILINE).groups())
     majors = [str(major) for major in range(low, high)]
     allowed = majors[0] if len(majors) == 1 else f"{', '.join(majors[:-1])} or {majors[-1]}"
     assert f"(with pandas {allowed}: vaex {vaex} takes" in readme
@@ -1022,7 +1022,7 @@ def test_setup_py_declares_no_extension_as_the_backend_is_a_program_and_not_an_e
 
 def test_contributing_says_vaex_is_pinned_if_it_is():
     # the day the pin becomes a range, the guide has to stop saying so
-    pinned = re.search(r"['\"]vaex==[\d.]+['\"]", read("setup.py")) is not None
+    pinned = re.search(r"^vaex==[\d.]+$", read("requirements.txt"), flags=re.MULTILINE) is not None
     assert ("vaex is pinned to one version" in prose("CONTRIBUTING.md")) == pinned
 
 
@@ -1037,3 +1037,27 @@ def test_editorconfig_asks_of_json_files_the_indent_that_zenodo_json_has():
         if size and (header == "*" or "json" in header):
             asked = int(size.group(1))
     assert asked == indent
+
+
+def test_the_requirements_of_the_package_are_in_a_file_that_setup_reads_and_that_the_sdist_holds():
+    # the wheel is built from the sdist, so that a requirements file that the sdist does not hold fails the build of the wheel
+    tree = ast.parse(read("setup.py"))
+    requirements = [node for node in tree.body if isinstance(node, ast.Assign) and [t.id for t in node.targets if isinstance(t, ast.Name)] == ["install_requires"]]
+    assert len(requirements) == 1
+    call = requirements[0].value
+    assert isinstance(call, ast.Call) and getattr(call.func, "id", "") == "read_requirements" and "requirements.txt" in ast.dump(call)
+    setup_call = next(node.value for node in tree.body if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call) and getattr(node.value.func, "id", "") == "setup")
+    keywords = {keyword.arg: keyword.value for keyword in setup_call.keywords}
+    assert isinstance(keywords["install_requires"], ast.Name) and keywords["install_requires"].id == "install_requires"     # (no list in setup() itself)
+    assert re.search(r"^include requirements\.txt$", read("MANIFEST.in"), flags=re.MULTILINE), "the sdist does not hold the requirements"
+    assert '"requirements.txt"' in read(".github/scripts/check_dist.py"), "the check of the sdist does not ask for the requirements"
+    assert (ROOT / "requirements.txt").is_file()
+
+
+def test_the_requirements_file_is_one_that_the_reader_takes_with_each_package_once_and_the_names_of_pypi():
+    from packaging.requirements import Requirement
+    from .. import _build_utils
+    requirements = _build_utils.read_requirements(ROOT / "requirements.txt")
+    parsed = [Requirement(text) for text in requirements]
+    assert requirements and all(item.specifier for item in parsed), "each requirement has bounds"
+    assert {item.name for item in parsed} >= {"numpy", "pandas", "vaex", "astropy", "h5py", "ebfpy", "astroquery", "pathos"}

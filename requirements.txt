@@ -1,0 +1,11 @@
+# What py-Galaxia-ananke needs to run. setup.py reads this file, one requirement on each line (read_requirements in src/_build_utils.py), and
+# the sdist holds it (MANIFEST.in), because the wheel is built from the sdist. A line is the name of a package and its bounds, and nothing
+# else: no option, URL, extra or marker. The README says the vaex pin and the pandas majors that follow, and a test checks that they agree.
+numpy>=1.22,<3
+pandas>=2,<4
+vaex==4.20
+astropy>=5,<9
+h5py>=3.6,<4
+ebfpy>=0.0.40,<1
+astroquery>=0.4.2,<1
+pathos>=0.3.3,<1

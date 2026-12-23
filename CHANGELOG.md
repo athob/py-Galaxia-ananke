@@ -64,6 +64,11 @@ far as the commits of this package and of the backend say.
   hook that puts the README in the home page adds it, with the attributes of MyST (`![...](...){.dark-light}`, an extension that the
   documentation enables already), to each image that does not have it. The long description of PyPI and the README on GitHub do not
   have it: it would show as text.
+- What the package requires to run is in a file, `requirements.txt`, one package on each line with its bounds, and no more in a list of
+  `setup.py`, which reads it (`read_requirements` in `src/_build_utils.py`, that refuses an option, a URL, an extra, a marker, a package that
+  is there twice and a file without any requirement). The sdist holds the file (`MANIFEST.in`, and the check of the distributions asks for it),
+  because the wheel is built from the sdist. The requirements are the same as they were, and so is the metadata of the package. Tests check the
+  reader, the file, `setup.py`, the sdist and the README, which says the pin of vaex and the pandas majors that follow.
 
 ## [1.0.1] - 2026-12-17
 
