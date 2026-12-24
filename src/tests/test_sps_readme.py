@@ -175,6 +175,13 @@ def test_the_initial_mass_function_of_the_section_is_that_of_the_script():
 
 # -- what the backend does, as the section says it -----------------------------------------------------------------------------
 
+def test_the_readme_says_what_a_particle_outside_of_the_grid_of_the_isochrones_gets_and_gives_the_grid_of_gaia_dr2():
+    # (the README only: what the backend does is not tested here)
+    text = " ".join(step(1).split())
+    assert ("A particle whose age or `feh` is outside of the grid takes the isochrone at its edge, with no warning: the grid of Gaia DR2 goes "
+            "from 4 Myr to 13.2 Gyr in age and from -2.18 to 0.30 in `feh`.") in text
+
+
 def test_a_particle_is_given_the_isochrone_of_the_nearest_age_and_metallicity():
     source = backend("IsochroneDB.cpp")
     assert len(re.findall(r"locate_nearest\(Age,", source)) >= 3 and len(re.findall(r"locate_nearest\(FeH,", source)) >= 3

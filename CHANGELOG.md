@@ -19,6 +19,7 @@ far as the commits of this package and of the backend say.
 
 ### Added
 
+- The first step of the stellar population synthesis in the README says what a particle outside of the grid of the isochrones gets: the isochrone at the edge of the grid, with no warning. It gives the grid of Gaia DR2 (4 Myr to 13.2 Gyr, `feh` from -2.18 to 0.30). A test checks the sentence.
 - A figure of the group `StarCatalog` of the HDF5 files in the README, which lists its columns by what gives them
   to a star (the particle, the stellar population synthesis, the isochrones and the catalogue assembly). A script,
   `docs/make_group_figures.py`, draws it from the names that the code gives, and tests check it against the code and against
