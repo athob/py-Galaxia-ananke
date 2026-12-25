@@ -76,6 +76,10 @@ far as the commits of this package and of the backend say.
   first generation, the limits of the survey) or kept for what they said of the README and of the Python package alone (the nearest
   isochrone, the closest distance and the margin of the faint limit, the radius of the offset, the interpolation in flux, the seed).
   The sentences of the README that they covered are as they were, and are not tested against the backend any more.
+- The tests of the "Output catalogue" part of the README (`test_output_readme.py`) no longer read the C++ sources of the backend either.
+  The tests of what the backend pipeline writes (the properties of the stars that it keeps, what it reads back and appends, their
+  precision, the tip of the red giant branch, the units of the items) keep what they said of the README, of the table of columns and of
+  the Python package, and no longer compare it with the backend. The sentences of the README are as they were.
 
 ## [1.0.1] - 2026-12-17
 

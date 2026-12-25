@@ -16,10 +16,11 @@
 """
 Tests of what the README says of the output (the subsection "Output catalogue" of "What's under the hood"): the HDF5 files and the intermediary
 files, the partitions, the workers, the groups of an HDF5 file and its attributes, and the columns of its catalogue. Each statement that the code can
-check is checked against the Python package, or against the source of the backend (the submodule, which the tests that read it skip
-when it is not checked out). What the package does with real HDF5 files is tested by the tests of the output (test_output_*.py), and
-these tests check that the README says what those tests and the code say. When a statement stops being true, the test of it fails
-and either the README or the code has to change.
+check is checked against the Python package, and the others are pinned as the README says them. Nothing here reads the C++ sources or
+the data of the backend (the submodule): what a backend does is its own business, and a sentence of the README about it is not tested.
+What the package does with real HDF5 files is tested by the tests of the output (test_output_*.py), and these tests check that the README
+says what those tests and the code say. When a statement stops being true, the test of it fails and either the README or the code has to
+change.
 """
 import importlib.util
 import inspect
@@ -40,7 +41,6 @@ from ..galaxia_ananke._builtin_utils import METADATA_MARK, create_compact_metada
 from ..galaxia_ananke.photometry.PhotoSystem import PhotoSystem
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-BACKEND = ROOT / "Galaxia-ananke" / "src"
 README = (ROOT / "README.md").read_text(encoding="utf-8")
 
 
@@ -69,19 +69,6 @@ def table():
     return rows
 
 
-def without_comments(source):
-    """The source without its comments, so that a line that was commented out is not taken for the line that runs."""
-    return re.sub(r"//[^\n]*|/\*.*?\*/", "", source, flags=re.DOTALL)
-
-
-def backend(name):
-    """The text of a source file of the backend at the commit that this repository pins, without its comments, or skip the test."""
-    path = BACKEND / name
-    if not path.is_file():
-        pytest.skip(f"the backend is not checked out: its submodule folder has no src/{name}")
-    return without_comments(path.read_text(encoding="utf-8"))
-
-
 def squeezed(text):
     """The text without any white space, so that the layout of the source does not matter."""
     return re.sub(r"\s+", "", text)
@@ -107,14 +94,6 @@ def running(*names):
     source = textwrap.dedent(code(*names))
     tokens = [token for token in tokenize.generate_tokens(io.StringIO(source).readline) if token.type != tokenize.COMMENT]
     return squeezed(tokenize.untokenize(tokens))
-
-
-def backend_items():
-    """The datasets that the backend pipeline writes for its stars, with their type code and their unit: what it writes as it keeps the stars
-    (SurveyDesign.h), and what it appends from the isochrones (Galaxia.cpp)."""
-    stars = re.findall(r'ebfA\[\d+\]\.Open\(outputFileR\+"\.tmp\d+","/(\w+)","w",(\d+)(?:,"([^"]*)")?\)', backend("SurveyDesign.h"))
-    appended = re.findall(r'\.Open\(filename\+"\.Atmp\d","/(\w+)","w",(\d+),"([^"]*)"\)', backend("Galaxia.cpp"))
-    return ({name: (int(code_), unit) for name, code_, unit in stars}, {name: (int(code_), unit) for name, code_, unit in appended})
 
 
 # -- the place of the subsection and its figure ----------------------------------------------------------------------------
@@ -276,54 +255,31 @@ def test_the_rows_of_a_file_are_the_stars_of_the_partition_from_the_files_that_h
     assert "The catalogue that `Output` gives is all the files together." in text and "vaex.open_many(" in code("_Output__reload_vaex")
 
 
-# -- what the backend pipeline writes -------------------------------------------------------------------------------------------------
+# -- what the subsection says that the backend pipeline writes -------------------------------------------------------------------------
 
-def test_the_backend_pipeline_writes_the_stars_that_it_keeps_with_the_properties_that_the_subsection_says_and_appends_the_rest():
-    stars, appended = backend_items()
+def test_the_subsection_says_which_properties_the_backend_pipeline_writes_for_the_stars_that_it_keeps_and_the_columns_are_in_the_table():
     text = paragraph("The intermediary files")
-    assert {"px", "py", "pz", "vx", "vy", "vz", "rad", "minit", "age", "feh", "parentid", "partitionid", "satid", "partid", "dmod", "dform"} <= set(stars)
-    assert {"helium", "carbon", "nitrogen", "oxygen", "neon", "magnesium", "silicon", "sulphur", "calcium", "alpha"} <= set(stars)
-    assert set(appended) == {"lum", "teff", "grav", "mact", "mtip"}
     assert "A star that the survey keeps (step 6) is written with its position, velocity and distance, its initial mass, age and metallicity" in text
     assert "the indices of its parent particle, of its partition and of the population of its parent" in text
-    assert set(Output._export_keys) <= set(stars) | set(appended)
+    assert set(Output._export_keys) <= set(table())
 
 
-def test_the_backend_pipeline_reads_the_initial_mass_the_age_and_the_metallicity_back_and_appends_what_the_isochrones_give():
-    source = squeezed(backend("Galaxia.cpp"))
-    for read in ('ebf::EbfVector<float>age(filename,"/Age");', 'ebf::EbfVector<float>feh(filename,"/FeH");', 'ebf::EbfVector<float>smass(filename,"/Minit");'):
-        assert read in source
-    assert 'mags[k].Open(sout.str(),"/"+photosys+"_"+isofile_info.magnames[k],"w",4,"magnitude");' in source
+def test_the_subsection_says_that_the_backend_pipeline_reads_the_initial_mass_the_age_and_the_metallicity_back_and_appends_what_the_isochrones_give():
     assert "Once the stars are made, the backend pipeline reads their initial mass, age and metallicity back, and appends what the isochrones give (step 5)" in paragraph("The intermediary files")
 
 
-def test_the_backend_pipeline_appends_the_luminosity_the_temperature_the_gravity_the_present_mass_and_the_tip_once_and_the_magnitudes_of_each_system():
+def test_the_subsection_says_that_the_first_photometric_system_gives_the_properties_of_the_isochrone_and_each_system_its_magnitudes():
     """The properties that the first photometric system appends are skipped by the others, which append their magnitudes, and the description of their isochrones."""
-    source = squeezed(backend("Galaxia.cpp"))
-    assert 'if(ebf::ContainsKey(filename,"/teff",dinfo)==0){lum.SaveTo(filename,"a");teff.SaveTo(filename,"a");grav.SaveTo(filename,"a");}else{' in source
-    assert 'if(ebf::ContainsKey(filename,"/mact",dinfo)==0){mact.SaveTo(filename,"a");mtip.SaveTo(filename,"a");}else{' in source
-    assert "if(ebf::ContainsKey(filename,mags[0].getDataName(),dinfo)==0){for(size_t" in source
-    assert 'if(ebf::ContainsKey(filename,"/"+photosys+"_isochrone_info",dinfo)==0)' in source
     assert "which the isochrone of the first photometric system gives, and its magnitudes, one for each band of each photometric system of the survey" in paragraph("The intermediary files")
     assert "The file also holds the log of the synthesis and, for each photometric system, the description of its isochrones." in paragraph("The intermediary files")
     assert "in the isochrone of the first photometric system (the other systems only add their magnitudes)" in README
 
 
-def test_the_properties_from_the_isochrones_are_in_single_precision_the_indices_in_64_bits_and_the_other_columns_in_double_precision():
-    stars, appended = backend_items()
-    ebf_types = squeezed(backend("ebf.cpp"))
-    assert 'case3:s="int64";' in ebf_types and 'case4:s="float32";' in ebf_types and 'case5:s="float64";' in ebf_types
-    codes = {name: code_ for name, (code_, _) in {**stars, **appended}.items()}
-    assert {name for name in codes if codes[name] == 3} == {"satid", "partid", "parentid", "partitionid", "fieldid"}
-    assert {name for name in codes if codes[name] == 4} == {"lum", "teff", "grav", "mact", "mtip"}
-    assert all(codes[name] == 5 for name in Output._export_keys if name not in ("satid", "partid", "parentid", "partitionid", "lum", "teff", "grav", "mact", "mtip"))
-    assert 'mags[k].Open(sout.str(),"/"+photosys+"_"+isofile_info.magnames[k],"w",4,"magnitude")' in squeezed(backend("Galaxia.cpp"))
+def test_the_subsection_says_the_precision_of_the_properties_from_the_isochrones_the_indices_and_the_other_columns():
     assert "All the properties that come from the isochrones (`mact`, `mtip`, `grav`, `teff`, `lum` and the magnitudes) are in single precision, the indices are 64-bit integers and the other columns that the synthesis writes are in double precision." in paragraph("StarCatalog")
 
 
-def test_the_mass_at_the_tip_of_the_red_giant_branch_is_the_one_that_the_table_says():
-    source = squeezed(backend("Isochrone.cpp"))
-    assert "mtip=m.front();for(unsignedinti=1;i<m.size();++i){if((Lum[i]<Lum[i-1])&&(Teff[i]>Teff[i-1])&&(m[i]>0.15)){mtip=m[i];break;}}" in source
+def test_the_table_says_what_the_mass_at_the_tip_of_the_red_giant_branch_is():
     cell = table()["mtip"][0]
     assert "initial mass of its first row, above 0.15, whose luminosity is lower and whose temperature is higher than those of the row before" in cell
     assert "(the lowest mass of the isochrone if there is none)" in cell
@@ -377,16 +333,13 @@ def test_the_parallax_is_the_inverse_of_the_distance_in_kpc_and_the_proper_motio
     assert "km/s" in table()["vr"][0] and "units.km/units.s" in code("_Output__pp_convert_cartesian_to_galactic")
 
 
-def test_the_units_of_the_table_are_those_that_the_backend_pipeline_gives_its_items_and_that_the_descriptions_of_the_columns_give():
-    stars, appended = backend_items()
-    units = {**{name: unit for name, (_, unit) in stars.items()}, **{name: unit for name, (_, unit) in appended.items()}}
+def test_the_units_of_the_table_are_those_that_the_descriptions_of_the_columns_give():
     rows = table()
-    assert all(units[key] == "1000 parsec" for key in ("px", "py", "pz", "rad", "dform")) and "in kpc" in rows["px"][0] and "in kpc" in rows["rad"][0]
-    assert all(units[key] == "1000 meter/second" for key in ("vx", "vy", "vz")) and "in km/s" in rows["vx"][0]
-    assert units["age"] == "log year" and "decimal logarithm of the age, in years" in rows["age"][0]
-    assert units["minit"] == units["mact"] == units["mtip"] == "solar_mass"
+    assert "in kpc" in rows["px"][0] and "in kpc" in rows["rad"][0]
+    assert "in km/s" in rows["vx"][0]
+    assert "decimal logarithm of the age, in years" in rows["age"][0]
     assert all("in solar masses" in rows[key][0] for key in ("minit", "mact", "mtip"))
-    assert units["grav"] == "log 0.01 meter/second/second" and "decimal logarithm of the surface gravity, in CGS units" in rows["grav"][0]
+    assert "decimal logarithm of the surface gravity, in CGS units" in rows["grav"][0]
     for key, said in (("px", "kpc"), ("vx", "km/s"), ("rad", "kpc"), ("dmod", "magnitude"), ("minit", "solar masses"), ("mact", "solar masses"),
                       ("mtip", "solar masses"), ("grav", "CGS units"), ("feh", "dex"), ("age", "years"), ("teff", "Kelvin"), ("lum", "solar luminosities")):
         description = next(d for k, d in Output._export_properties if k == key or (isinstance(k, tuple) and key in k))
@@ -396,8 +349,6 @@ def test_the_units_of_the_table_are_those_that_the_backend_pipeline_gives_its_it
 
 
 def test_the_temperature_and_the_luminosity_are_logarithms_in_the_intermediary_files_and_the_last_conversions_turn_them_into_k_and_solar_luminosities():
-    _, appended = backend_items()
-    assert appended["teff"][1] == "log kelvin" and appended["lum"][1] == "log solar_luminosity"
     conversions = code("_Output__pp_last_conversions")
     assert "df[cls._teff] = 10**df[cls._teff]" in conversions and "df[cls._lum]  = 10**df[cls._lum]" in conversions
     assert "flush_with_columns=(self._teff, self._lum)" in code("_pp_last_conversions")
@@ -529,7 +480,6 @@ def test_each_log_has_the_text_before_and_after_its_parameters_its_parameters_an
     source = code("_Output__parse_galaxia_ebf_log")
     assert '{"log_header": log_header, **log_dict, "log_footer": log_footer, **isochrone_info}' in source
     assert 'isochrone_info[f"isochrone_info_{name}"]' in source and 'item = f"/{name.lower()}_isochrone_info"' in source
-    assert '"/"+photosys+"_isochrone_info"' in squeezed(backend("Galaxia.cpp"))
     text = paragraph("Partitioning and the attributes")
     assert "(`log_header` and `log_footer`)" in text and "an item `isochrone_info_` followed by the name of the system" in text
     assert "the raw descriptor of its isochrones, with their magnitude system, and the raw header of their files" in text
