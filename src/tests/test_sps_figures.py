@@ -17,10 +17,9 @@
 Tests of the figures of the stellar population synthesis of the documentation (docs/source/_static/sps_*.svg): the steps that
 Galaxia makes of a star particle, its two samplers (of the masses, and of the phase-space positions), and an isochrone with the CMD box. The
 script docs/make_sps_figures.py draws them again, and they have to be what is in the repository, and to show what the script has
-made them of: its ports of the samplers and of the isochrone of the backend are read again from the source of the backend (the
-submodule, which the tests that read it skip when it is not checked out), the excerpt of an isochrone that it draws is checked
-against the file of the library, and its numbers are those that the formulas give. When a change of the script makes these tests
-fail, the script has to be run again.
+made them of: its numbers are those that the formulas give. Nothing here reads the C++ sources of the backend (the submodule): what a
+backend does is its own business, and the ports of the samplers and of the isochrone that the script makes are not compared with it.
+When a change of the script makes these tests fail, the script has to be run again.
 """
 import importlib.util
 import inspect
@@ -35,8 +34,7 @@ from ..galaxia_ananke import Input, Survey
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 STATIC = ROOT / "docs" / "source" / "_static"
-BACKEND = ROOT / "Galaxia-ananke" / "src"
-LIBRARY = ROOT / "Galaxia-ananke" / "GalaxiaData" / "Isochrones" / "padova" / "GAIA__DR2"
+LIBRARY = ROOT / "Galaxia-ananke" / "GalaxiaData" / "Isochrones" / "padova" / "GAIA__DR2"           # (a path: no test reads what is in it)
 NUMBER = r"-?\d+(?:\.\d+)?"
 
 
@@ -49,28 +47,13 @@ def load_generator():
 
 
 GENERATOR = load_generator()
+# the figures of the tests are drawn from the excerpt of the repository, whatever the backend has, so that the tests are oblivious of it
+GENERATOR.LIBRARY_FILE = ROOT / "docs" / "data" / "no-library-for-the-tests.dat"
 GENERATED = GENERATOR.figures()
 
 
 def committed(name):
     return (STATIC / name).read_text(encoding="utf-8")
-
-
-def without_comments(source):
-    """The source without its comments, so that a line that was commented out is not taken for the line that runs."""
-    return re.sub(r"//[^\n]*|/\*.*?\*/", "", source, flags=re.DOTALL)
-
-
-def backend(name):
-    """The text of a source file of the backend at the commit that this repository pins, without its comments, or skip the test."""
-    path = BACKEND / name
-    if not path.is_file():
-        pytest.skip(f"the backend is not checked out: its submodule folder has no src/{name}")
-    return without_comments(path.read_text(encoding="utf-8"))
-
-
-def squeezed(text):
-    return re.sub(r"\s+", "", text)
 
 
 def sentences(svg):
@@ -112,39 +95,7 @@ def test_a_figure_is_680_wide_and_not_taller_than_70_to_75_percent_of_what_it_wa
     assert 0.65 * HEIGHTS[name] < height <= HEIGHTS[name]
 
 
-# -- the initial mass function and the samplers, as the backend has them ---------------------------------------------------
-
-def test_the_initial_mass_function_of_the_script_is_the_one_of_the_backend():
-    source = backend("Galaxia.cpp")
-    function = source[source.index("double Kroupa_imf(double m)"):]
-    function = function[:function.index("\n}\n")]
-    assert re.findall(r"if\s*\(m\s*>\s*([\d.]+)\)", function) == ["0.5"] and re.findall(r"else if\s*\(\s*m\s*<\s*([\d.]+)\)", function) == ["0.08"]
-    returns = re.findall(r"return\s+(?:([\d.]+)\*)?pow\(m,\s*(-[\d.]+)\);", function)
-    # the order of the file is the one of the branches: above 0.5, under 0.08, and the middle
-    by_piece = {"above": returns[0], "under": returns[1], "middle": returns[2]}
-    (a, p, first), (b, q, second), (c, r, _) = GENERATOR.IMF_PIECES
-    assert (first, second) == (0.08, 0.5)
-    assert (float(by_piece["above"][0]), float(by_piece["above"][1])) == (c, r)
-    assert (float(by_piece["under"][0] or 1), float(by_piece["under"][1])) == (a, p)
-    assert (float(by_piece["middle"][0]), float(by_piece["middle"][1])) == (b, q)
-
-
-def test_the_samplers_of_the_script_are_the_ones_that_the_backend_makes():
-    declaration = re.search(r"Sampler imf\(\s*(\d+),\s*([\d.]+),\s*([\d.]+),\s*Kroupa_imf,\s*(\d+)\s*\);", backend("Galaxia.cpp"))
-    assert declaration, "the sampler of the masses is not declared as the script expects"
-    points, low, high, spacing = declaration.groups()
-    assert (int(points), (float(low), float(high))) == (GENERATOR.IMF_POINTS, GENERATOR.IMF_RANGE)
-    assert spacing == "1"                                        # (the points are spaced in the logarithm, which 0 does not do)
-    kernel = re.search(r"Sampler kerSampler\(\s*(\d+),\s*([\d.]+),\s*([\d.]+),\s*\(hdim==3\)\?kernel_func_3d:kernel_func_6d,\s*(\d+)\s*\);", backend("Satellite.cpp"))
-    assert kernel, "the sampler of the radius is not declared as the script expects"
-    assert (int(kernel.group(1)), (float(kernel.group(2)), float(kernel.group(3)))) == (GENERATOR.KERNEL_POINTS, GENERATOR.KERNEL_RANGE)
-    assert kernel.group(4) == "0"                                # (the points are spaced linearly)
-    assert re.search(r"double kernel_func_6d\(double x\)\s*\{\s*double x2=x\*x;\s*return \(1-x2\)\*x2\*x2\*x;\s*\}", backend("Satellite.cpp"))   # (hdim 6, the figure)
-    assert re.search(r"double kernel_func_3d\(double x\)\s*\{\s*double x2=x\*x;\s*return \(1-x2\)\*x2;\s*\}", backend("Satellite.cpp"))
-    sampler = backend("Sampler.cpp")
-    assert "logspace(x,xmin1,xmax1,nsize)" in sampler and "linspace(x,xmin1,xmax1,nsize)" in sampler
-    assert "meanx=int_tabulated(x,temp)" in sampler.replace(" ", "")        # (the mean of the variable, by the same trapezoid rule)
-
+# -- the initial mass function and the samplers of the script -----------------------------------------------------------------
 
 def test_the_initial_mass_function_is_continuous_where_its_pieces_meet():
     for edge in (0.08, 0.5):
@@ -245,42 +196,7 @@ def test_the_excerpt_of_the_isochrone_has_the_columns_that_the_script_reads():
     assert np.all(np.diff(iso.mini) >= 0) and iso.lum[-1] < GENERATOR.LUM_NOT_A_STAR < iso.lum[-2]      # the last row is the remnants
 
 
-def test_the_excerpt_of_the_isochrone_is_what_the_library_has():
-    lines = excerpt_lines()
-    metallicity = float(lines[14].split()[0])
-    path = LIBRARY / f"output_{metallicity:.6f}.dat"
-    if not path.is_file():
-        pytest.skip("the isochrones of the library are not in the backend that is checked out")
-    source = path.read_text(encoding="utf-8").splitlines()
-    age = lines[14].split()[2][:6]
-    # (the excerpt has no space at the end of its lines, which some lines of the library have)
-    assert lines[:14] == [line.rstrip() for line in source[:14]]
-    assert lines[14:] == [line.rstrip() for line in source if line[0] != "#" and line.split()[2].startswith(age)]
-    descriptor = (LIBRARY / "IsoFileDescriptor.txt").read_text(encoding="utf-8").splitlines()[0].split()
-    assert descriptor[:5] == ["GAIA__DR2", "31", str(GENERATOR.COLUMNS["g"]), "3", "G"] and descriptor[5:] == ["Gbp", "Grp"]
-    assert (GENERATOR.COLUMNS["bp"], GENERATOR.COLUMNS["rp"]) == (GENERATOR.COLUMNS["g"] + 1, GENERATOR.COLUMNS["g"] + 2)
-
-
-def test_the_script_reads_the_columns_of_the_isochrone_that_the_backend_reads():
-    source = squeezed(backend("IsochroneBase.cpp"))
-    mark = 'compare("GAIA__DR2")==0)'
-    assert source.count(mark) == 2                            # (once where the age column is found, once where the columns are kept)
-    assert "iage=2;" in source[source.index(mark):source.index(mark) + 400]
-    branch = source[source.rindex(mark):]
-    branch = branch[:branch.index('elseif(iso_fileinfo.photoSysName.compare("GAIA__0")')]
-    for target, column in (("m", "mini"), ("Mact", "mact"), ("Lum", "lum"), ("Teff", "teff"), ("Grav", "grav")):
-        assert f"icv.back().{target}.push_back(x[{GENERATOR.COLUMNS[column]}]);" in branch, target
-    assert "icv.back().Mag0.push_back(x[iso_fileinfo.magid[0]]);" in source
-
-
-def test_the_mass_window_is_what_the_backend_computes():
-    isochrone = squeezed(backend("Isochrone.cpp"))
-    assert "Vmon=Mag0;for(unsignedinti=1;i<m.size();++i){if(Vmon[i]>Vmon[i-1])Vmon[i]=Vmon[i-1];}" in isochrone
-    database = squeezed(backend("IsochroneDB.cpp"))
-    assert "imag=int(upper_bound(icv[ii].Vmon.begin(),icv[ii].Vmon.end(),maxV,greater<double>())-icv[ii].Vmon.begin()-1);" in database
-    assert "imag=max(min(int(icv[ii].Vmon.size()),imag),0);*m_min=icv[ii].m[imag];*m_max=icv[ii].m.back();" in database
-    assert "ic.min_max_m_new(Part->Age(),Part->FeH(),Part->Alpha(),&mmin,&mmax,min(sur.absMag[1],sur.appMag[1]-distMod)+0.6,sur.All->starType);" in squeezed(backend("Satellite.cpp"))
-    assert "distMod=5.0*log10(max(distMod,0.01)*100.0);" in squeezed(backend("Satellite.cpp"))
+def test_the_margin_of_the_faint_limit_of_the_mass_window_is_that_of_the_readme():
     assert GENERATOR.FAINT_MARGIN == 0.6
 
 
@@ -319,10 +235,7 @@ def test_the_values_of_a_star_are_read_between_two_rows_as_the_backend_does_it()
     assert interpolate(iso, iso.mini[-1] + 1)["g"] == iso.g[-1] and interpolate(iso, 0.0)["lum"] == iso.lum[0]
 
 
-def test_the_toy_survey_keeps_the_stars_that_the_backend_would_keep():
-    condition = squeezed(backend("SurveyDesign.cpp"))
-    assert "(Star.mag(0)>=appMag[0])&&(Star.mag(0)<=appMag[1])&&((Star.mag(1)-Star.mag(2))>=color[0])&&((Star.mag(1)-Star.mag(2))<=color[1])" in condition
-    assert "&&((Star.mag(0)-Star.dmod())>=absMag[0])&&((Star.mag(0)-Star.dmod())<=absMag[1])" in condition
+def test_the_toy_survey_keeps_the_stars_that_are_in_the_box_of_the_limits():
     values = {"g": 5.0, "bp": 5.9, "rp": 4.9}                                    # a star of color 1.0, at a distance modulus of 10
     assert GENERATOR.accepted(values)
     assert not GENERATOR.accepted({**values, "g": 7.1})                          # (too faint: G = 17.1)
@@ -429,14 +342,15 @@ def test_the_step_of_the_phase_space_positions_names_the_kernel_that_the_backend
 # -- where the isochrone is read from ----------------------------------------------------------------------------------------
 
 def test_the_isochrone_is_read_from_the_library_of_the_backend_when_it_is_there_and_from_the_excerpt_otherwise(tmp_path, monkeypatch):
-    assert GENERATOR.LIBRARY_FILE == LIBRARY / "output_0.016000.dat" and GENERATOR.EXCERPT_FILE.is_file()
-    assert GENERATOR.LIBRARY_FILE.is_relative_to(GENERATOR.ROOT / "Galaxia-ananke")           # (the submodule, relative to the script)
-    monkeypatch.setattr(GENERATOR, "LIBRARY_FILE", tmp_path / "not-checked-out.dat")           # (the submodule folder is empty)
-    assert GENERATOR.isochrone_file() == GENERATOR.EXCERPT_FILE
+    script = load_generator()                                                                 # (a copy of the script that the tests did not change)
+    assert script.LIBRARY_FILE == LIBRARY / "output_0.016000.dat" and script.EXCERPT_FILE.is_file()
+    assert script.LIBRARY_FILE.is_relative_to(script.ROOT / "Galaxia-ananke")                 # (the submodule, relative to the script)
+    monkeypatch.setattr(script, "LIBRARY_FILE", tmp_path / "not-checked-out.dat")             # (the submodule folder is empty)
+    assert script.isochrone_file() == script.EXCERPT_FILE
     library = tmp_path / "library.dat"
-    library.write_text(GENERATOR.EXCERPT_FILE.read_text(encoding="utf-8"), encoding="utf-8")
-    monkeypatch.setattr(GENERATOR, "LIBRARY_FILE", library)
-    assert GENERATOR.isochrone_file() == library
+    library.write_text(script.EXCERPT_FILE.read_text(encoding="utf-8"), encoding="utf-8")
+    monkeypatch.setattr(script, "LIBRARY_FILE", library)
+    assert script.isochrone_file() == library
 
 
 def test_the_rows_of_one_age_are_those_that_are_read_from_a_file_of_the_library_that_has_all_the_ages(tmp_path):

@@ -80,6 +80,11 @@ far as the commits of this package and of the backend say.
   The tests of what the backend pipeline writes (the properties of the stars that it keeps, what it reads back and appends, their
   precision, the tip of the red giant branch, the units of the items) keep what they said of the README, of the table of columns and of
   the Python package, and no longer compare it with the backend. The sentences of the README are as they were.
+- The tests of the figures of the stellar population synthesis (`test_sps_figures.py`) no longer read the C++ sources or the isochrone
+  library of the backend either: the tests that compared the ports of the samplers, of the initial mass function and of the isochrone with
+  them, and the excerpt with the library, are removed, and the figures of the tests are drawn from the excerpt of the repository whatever
+  the backend has. The others, which check the figures against the script and its formulas, stay. The script that draws the figures
+  (`docs/make_sps_figures.py`) is as it was: it still reads the isochrone from the library of the backend when the submodule is checked out.
 
 ## [1.0.1] - 2026-12-17
 

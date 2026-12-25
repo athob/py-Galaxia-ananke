@@ -238,5 +238,5 @@ def test_the_captions_say_the_colors_of_the_steps_and_the_isochrone_that_the_fig
     assert "samplers (3 and 4) are purple" in steps and "interpolation (5) is teal" in steps
     isochrone = re.search(r"\*An isochrone and the CMD box.*?\*\n", section(), flags=re.DOTALL).group(0)
     assert f"Z = {generator().load_isochrone(generator().EXCERPT_FILE).metallicity}" in isochrone and "4 Gyr" in isochrone
-    assert "`Galaxia-ananke` submodule" in isochrone
-    assert generator().LIBRARY_FILE.relative_to(ROOT).parts[0] == "Galaxia-ananke"
+    assert "`Galaxia-ananke` submodule" in isochrone and "otherwise from the excerpt of the same rows that the repository keeps, `docs/data/isochrone_gaia_dr2.dat`" in isochrone
+    assert generator().LIBRARY_FILE.relative_to(ROOT).parts[0] == "Galaxia-ananke"           # (the path of the script, not what is in the backend)
