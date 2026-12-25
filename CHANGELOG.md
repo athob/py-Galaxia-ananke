@@ -70,6 +70,12 @@ far as the commits of this package and of the backend say.
   is there twice and a file without any requirement). The sdist holds the file (`MANIFEST.in`, and the check of the distributions asks for it),
   because the wheel is built from the sdist. The requirements are the same as they were, and so is the metadata of the package. Tests check the
   reader, the file, `setup.py`, the sdist and the README, which says the pin of vaex and the pandas majors that follow.
+- The tests of the "Stellar Population Synthesis" part of the README (`test_sps_readme.py`) no longer read the C++ sources of the
+  backend: what a backend does is not for the tests of this package, only the Python package and the README are. Those that checked
+  the README against the sources are removed (the number of stars of a particle, the positions of the stars, the first star of the
+  first generation, the limits of the survey) or kept for what they said of the README and of the Python package alone (the nearest
+  isochrone, the closest distance and the margin of the faint limit, the radius of the offset, the interpolation in flux, the seed).
+  The sentences of the README that they covered are as they were, and are not tested against the backend any more.
 
 ## [1.0.1] - 2026-12-17
 

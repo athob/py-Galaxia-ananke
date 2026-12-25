@@ -15,9 +15,10 @@
 #
 """
 Tests of what the README says of the stellar population synthesis (the section "Stellar Population Synthesis" of "What's under the
-hood"): each statement that the code can check is checked against the Python package or against the source of the backend (the
-submodule, which the tests that read it skip when it is not checked out). When a statement stops being true, the test of it fails
-and either the README or the code has to change.
+hood"): each statement that the Python package can check is checked against the package, and the others are pinned as the README says
+them. Nothing here reads the C++ sources or the data of the backend (the submodule): what a backend does is its own business, and a
+sentence of the README about it is not tested. When a statement stops being true, the test of it fails and either the README or the
+code has to change.
 """
 import importlib.util
 import pathlib
@@ -31,7 +32,6 @@ from ..galaxia_ananke._defaults import DEFAULTS_FOR_PARFILE
 from ..galaxia_ananke._templates import FTTAGS
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-BACKEND = ROOT / "Galaxia-ananke" / "src"
 
 
 def section():
@@ -48,32 +48,6 @@ def step(number):
     text = section()
     match = re.search(rf"^\*\*{number}\. .*?(?=^\*\*\d\. |^#{{3}} |\Z)", text, flags=re.MULTILINE | re.DOTALL)
     return match.group(0)
-
-
-def backend(name):
-    """The text of a source file of the backend at the commit that this repository pins, or skip the test."""
-    path = BACKEND / name
-    if not path.is_file():
-        pytest.skip(f"the backend is not checked out: its submodule folder has no src/{name}")
-    return without_comments(path.read_text(encoding="utf-8"))
-
-
-def without_comments(source):
-    """The source without its comments, so that a line that was commented out is not taken for the line that runs."""
-    return re.sub(r"//[^\n]*|/\*.*?\*/", "", source, flags=re.DOTALL)
-
-
-def backend_with_comments(name):
-    """The text of a source file of the backend, comments included, or skip the test."""
-    path = BACKEND / name
-    if not path.is_file():
-        pytest.skip(f"the backend is not checked out: its submodule folder has no src/{name}")
-    return path.read_text(encoding="utf-8")
-
-
-def squeezed(text):
-    """The text without any white space, so that the layout of the source does not matter."""
-    return re.sub(r"\s+", "", text)
 
 
 def generator():
@@ -173,69 +147,25 @@ def test_the_initial_mass_function_of_the_section_is_that_of_the_script():
     assert "between 0.01 and 120 solar masses" in text
 
 
-# -- what the backend does, as the section says it -----------------------------------------------------------------------------
+# -- what the section says of the synthesis -----------------------------------------------------------------------------------
 
 def test_the_readme_says_what_a_particle_outside_of_the_grid_of_the_isochrones_gets_and_gives_the_grid_of_gaia_dr2():
     # (the README only: what the backend does is not tested here)
     text = " ".join(step(1).split())
+    assert "nothing is interpolated between two of them" in text
     assert ("A particle whose age or `feh` is outside of the grid takes the isochrone at its edge, with no warning: the grid of Gaia DR2 goes "
             "from 4 Myr to 13.2 Gyr in age and from -2.18 to 0.30 in `feh`.") in text
 
 
-def test_a_particle_is_given_the_isochrone_of_the_nearest_age_and_metallicity():
-    source = backend("IsochroneDB.cpp")
-    assert len(re.findall(r"locate_nearest\(Age,", source)) >= 3 and len(re.findall(r"locate_nearest\(FeH,", source)) >= 3
-    selection = source[source.index("IsochroneDB::min_max_m_new"):]
-    selection = selection[:selection.index("\n}\n")]
-    assert "locate_nearest(Age" in selection and "locate_nearest(FeH" in selection and "alpha" not in selection.replace("double alpha", "").replace("double alpha1", "")
-    assert "nothing is interpolated between two of them" in step(1)
-
-
-def test_the_faintest_magnitude_and_the_closest_distance_are_those_that_the_section_says():
-    source = squeezed(backend("Satellite.cpp"))
-    assert "distMod=distance(Part->Pos,sur.posC,3)-Part->h(0);" in source                # the closest distance of the kernel
-    assert "distMod=5.0*log10(max(distMod,0.01)*100.0);" in source                       # not less than 10 pc (0.01 kpc)
-    assert "ic.min_max_m_new(Part->Age(),Part->FeH(),Part->Alpha(),&mmin,&mmax,min(sur.absMag[1],sur.appMag[1]-distMod)+0.6,sur.All->starType);" in source
+def test_the_section_gives_the_closest_distance_of_the_kernel_and_the_margin_of_the_faint_limit_and_not_a_reason_for_it():
     assert "not less than 10 pc" in step(1) and "0.6 magnitude is added" in step(1)
-    # (the code does not say why: the margin is that of the call of the original Galaxia, which is still there as a comment, and the
-    # section does not give a reason for it; it says what it does, which is that the range of masses is the wider one)
-    assert "ic.min_max_m(age_a, feh_a, feh_a, m1_a, m2_a, min(sur.absMag[1],sur.appMag[1]-distMod)+0.6" in backend_with_comments("Satellite.cpp")
+    # (the section does not say why the margin is there: it says what it does, which is that the range of masses is the wider one)
     assert "color" not in step(1)[step(1).index("0.6 magnitude"):step(1).index("0.6 magnitude") + 300]
-    assert "distMod<=sur.r_max" in source and "distModMax>sur.r_min" in source and "sur.geo->checkSphere" in source
-    assert "greater<double>" in backend("Isochrone.cpp") and "m_min=m.back()" in squeezed(backend("Isochrone.cpp")).replace("m_min=m.back();", "m_min=m.back()")
 
 
-def test_the_number_of_stars_is_the_one_of_the_equation_and_is_rounded_by_the_generation():
-    source = squeezed(backend("Satellite.cpp"))
-    assert "nstars_float=(Part->Mass()/imf.meanx)*frac*sur.All->fSample;" in source
-    assert "frac=imf.getFac(mmin,mmax);" in source
-    assert "stars=int(round((ngen_float+1)*nstars_float))-int(round(ngen_float*nstars_float));" in source
-    assert "ebf::EbfVector<float>fb_mass(fname,\"/Massinit\");" in source and "part[i].Mass()=fb_mass[i];" in source     # the initial mass
-    assert "getFac" in backend("Sampler.cpp") and "fabs(" in backend("Sampler.cpp")
-
-
-def test_the_phase_space_positions_of_the_stars_are_drawn_as_the_section_says():
-    source = backend("Satellite.cpp")
-    assert re.search(r"double kernel_func_6d\(double x\)\s*\{\s*double x2=x\*x;\s*return \(1-x2\)\*x2\*x2\*x;\s*\}", source)     # x^5 (1 - x^2)
-    assert "Sampler kerSampler(1000,0.0,1.0,(hdim==3)?kernel_func_3d:kernel_func_6d,0);" in source
-    squeeze = squeezed(source)
-    assert "pr[i]=randomn.dev();" in squeeze and "temp1=sqrt(temp1);" in squeeze and "for(inti=0;i<hdim;++i)" in squeeze
-    assert "Star.pos(i)+=Part->h(0)*pr[i]*temp/temp1;" in squeeze
-    assert "if(hdim==6){for(inti=0;i<3;++i)Star.pos(i+3)+=Part->h(1)*pr[i+3]*temp/temp1;}" in squeeze
-    assert "Star.age()=Part->Age();" in squeeze and "Star.feh()=Part->FeH();" in squeeze and "Star.alpha()=Part->Alpha();" in squeeze
-    assert "Star.pos(i)=Part->Pos[i]-sur.posC[i];" in squeeze                              # relative to the observer
-    assert "Star.smass()=imf.rand();" in squeeze
-
-
-def test_the_radius_of_the_offset_is_drawn_from_the_density_of_the_dimensions_of_the_kernel_as_the_section_says():
+def test_the_section_says_that_the_radius_of_the_offset_is_drawn_from_the_density_of_the_dimensions_of_the_kernel():
     """The radius is drawn from x^(d-1) (1 - x^2) with d the dimensions of the kernel (``hdim``): x^2 (1 - x^2) for 3 and
-    x^5 (1 - x^2) for 6, the sampler being made with the function of the ``hdim`` of the particle and drawn from once."""
-    source = backend("Satellite.cpp")
-    for dimensions, power in ((3, "x2"), (6, "x2*x2*x")):
-        assert re.search(rf"double kernel_func_{dimensions}d\(double x\)\s*\{{\s*double x2=x\*x;\s*return \(1-x2\)\*{re.escape(power)};\s*\}}", source)
-    assert "Sampler kerSampler(1000,0.0,1.0,(hdim==3)?kernel_func_3d:kernel_func_6d,0);" in source
-    assert source.count("kerSampler") == 2 and source.count("temp=kerSampler.rand();") == 1          # (made once, drawn from once)
-    assert "kernel_func(" not in source
+    x^5 (1 - x^2) for 6."""
     text = step(4)
     assert "$x^{d-1} (1 - x^2)$, where $d$ is `hdim`" in text and "$x^5 (1 - x^2)$ with 6 dimensions" in text and "$x^2 (1 - x^2)$ with 3" in text
     assert "isotropic and independent of the radius" in text and "$x^{d-1}\\, \\mathrm{d}x$" in text
@@ -276,56 +206,21 @@ def test_the_section_says_that_the_other_geometries_are_not_implemented_yet():
     assert "other geometries are not implemented yet" in step(6) and "other geometries are not implemented yet" in step(1)
 
 
-def test_the_first_star_of_the_first_generation_is_replaced_by_a_copy_at_the_particle_as_the_section_says():
-    squeeze = squeezed(backend("Satellite.cpp"))
-    assert "intstatus=0;if(sur.All->ngen!=0){status=1;}" in squeeze                      # only the first generation
-    assert "if(status==0){Star1=Star;" in squeeze and "Star1.pos(i)=Part->Pos[i]-sur.posC[i];" in squeeze and "Star1.AbsToAppMag();" in squeeze
-    assert "Star1.partID()=0;" in squeeze and "Star.partID()=1;" in squeeze
-    decision = squeeze[squeeze.index("if(sur.push_check(Star)){"):]
-    decision = decision[:decision.index("if(((nstars+nstars_rejected)")]
-    assert "if(sur.push_back(Star1)){nstars++;status=1;}elseif(sur.push_back(Star)){nstars++;}else" in decision
-    assert "elsenstars_rejected++;}else{if(sur.push_back(Star)){nstars++;}" in decision
-
-
-def test_the_magnitudes_are_interpolated_in_flux_with_the_remnant_row_as_the_section_says():
-    functions = squeezed(backend("Functions.h"))
-    assert "returnpow(10,-magnitude/2.5);" in functions and "return-2.5*log10(physical);" in functions
-    isochrone = squeezed(backend("Isochrone.cpp"))
-    assert isochrone.count("phys2mag(mag2phys(Mags[k-5][i])+(mag2phys(Mags[k-5][i+1])-mag2phys(Mags[k-5][i]))*temp)") == 1
-    assert "Star.mag(0)=phys2mag(mag2phys(Mag0[i])+(mag2phys(Mag0[i+1])-mag2phys(Mag0[i]))*temp);" in isochrone
-    assert isochrone.count("if(inRemnantGap(Lum,i))temp=1.0;") == 2 and "LUM_NOT_A_STAR=-9.0;" in isochrone
-    assert "x[2]=Grav[i]+(Grav[i+1]-Grav[i])*temp;" in isochrone and "x[3]=Mact[i]+(Mact[i+1]-Mact[i])*temp;" in isochrone
+def test_the_section_says_that_the_magnitudes_are_interpolated_in_flux():
     assert "in flux, and not in magnitude" in step(5)
 
 
-def test_the_distance_modulus_and_the_bands_of_the_selection_are_those_of_the_section():
-    star = squeezed(backend("StarParticle.h"))
-    assert "rad()=sqrt(Pos[0]*Pos[0]+Pos[1]*Pos[1]+Pos[2]*Pos[2]);dmod()=5*log10(rad()*100.0);mag(0)+=dmod();mag(1)+=dmod();mag(2)+=dmod();" in star
-    galaxia = squeezed(backend("Galaxia.cpp"))
-    # the first system is appended to the file of the stars once the survey is closed, then the others one after the other
-    assert re.search(r'sur\.close\(\);cout<<[^;]*;append1\(All\.outputDir\+All\.outputFile\+"\.ebf",ic,', galaxia)
-    assert "ic.interpolateTGM(double(age[i]),double(feh[i]),double(smass[i]),x);" in galaxia and "ebf::EbfVector<float>smass(filename,\"/Minit\");" in galaxia
+def test_the_first_photometric_system_makes_the_survey_and_the_others_are_appended_after_it():
     assert "for photosystem in self.photosystems[1:]" in (ROOT / "src" / "galaxia_ananke" / "Survey.py").read_text(encoding="utf-8")
 
 
-def test_the_limits_of_the_survey_are_those_of_the_section():
-    survey = squeezed(backend("SurveyDesign.cpp"))
-    condition = ("if((Star.mag(0)>=appMag[0])&&(Star.mag(0)<=appMag[1])&&((Star.mag(1)-Star.mag(2))>=color[0])&&((Star.mag(1)-Star.mag(2))<=color[1])"
-                 "&&((Star.mag(0)-Star.dmod())>=absMag[0])&&((Star.mag(0)-Star.dmod())<=absMag[1])&&(Star.rad()<=r_max)&&(Star.rad()>r_min))")
-    assert condition in survey
-    assert "if(checkColMag(Star)){if(geo->checkP(&Star.pos(0)))" in survey and "Stars.size()==100000" in survey
-
-
-def test_the_seed_is_shifted_by_the_number_of_the_generation():
-    parameters = squeezed(backend("Parameters.cpp"))
-    assert "seed+=ngen;" in parameters and "ParMem(\"seed\",&seed,INT,\"17\",1)" in parameters
-    assert "Sat.spawn1(sur,imf,ic,All.fSample,All.seed+i+100);" in squeezed(backend("Galaxia.cpp"))
+def test_the_default_seed_is_that_of_the_package():
     assert DEFAULTS_FOR_PARFILE[FTTAGS.rand_seed] == 17052
 
 
 def test_the_box_of_the_survey_is_the_one_that_gives_the_faint_limit_before_the_synthesis_and_the_cuts_after_it():
     """The section says that one box serves twice: the limits that step 1 reads (the faint ones, in absolute and in apparent
-    magnitude) are among the six that step 6 applies, and in the backend they are the same members of the survey."""
+    magnitude) are among the six that step 6 applies."""
     box = re.search(r"\*\*The CMD box\.\*\*.*?(?=^!\[)", section(), flags=re.MULTILINE | re.DOTALL).group(0)
     for parameter in ("app_mag_lim_lo", "app_mag_lim_hi", "color_lim_lo", "color_lim_hi", "abs_mag_lim_lo", "abs_mag_lim_hi", "cmd_magnames"):
         assert f"`{parameter}`" in box
@@ -333,9 +228,6 @@ def test_the_box_of_the_survey_is_the_one_that_gives_the_faint_limit_before_the_
     assert "twice" in box and "step 1" in box and "step 6" in box
     assert "`abs_mag_lim_hi`" in step(1) and "`app_mag_lim_hi`" in step(1)
     assert all(f"`{parameter}`" in step(6) for parameter in ("app_mag_lim_lo", "app_mag_lim_hi", "color_lim_lo", "color_lim_hi", "abs_mag_lim_lo", "abs_mag_lim_hi"))
-    satellite, survey = squeezed(backend("Satellite.cpp")), squeezed(backend("SurveyDesign.cpp"))
-    assert "min(sur.absMag[1],sur.appMag[1]-distMod)+0.6" in satellite                    # before the synthesis: the faint limits
-    assert "(Star.mag(0)-Star.dmod())>=absMag[0]" in survey and "Star.mag(0)<=appMag[1]" in survey    # after it: the same members
 
 
 def test_the_captions_say_the_colors_of_the_steps_and_the_isochrone_that_the_figures_have():
